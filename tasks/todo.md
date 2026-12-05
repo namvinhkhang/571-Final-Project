@@ -100,3 +100,12 @@ Status: Phases 0, 1 (mostly), 2, and most of 3 done. Remaining: data card, per-c
 ### Git cleanup review
 
 Three commits were checked. The feature commits were rewritten as `1ea49ca` and `be471bf` with identical file trees and human author metadata. The GitHub fork branch resolves to `be471bf`.
+
+## Split mockup.js (god file, 1,600 lines / 59 functions) into modules
+Rule: move code unchanged, never rewrite behaviour. Verify with the DOM fingerprint run (816 hashes: 5 roles x 6 tabs + state + open-only), taken before the split and identical across two loads.
+- [x] lib/: config, state, format, chart-utils, tooltip (shared leaves)
+- [x] views/: kpis, map, trend, firms, heatmap, change, incidents, outbreaks, list, drawer
+- [x] ui/: activeFilters, presets, urlState, statePicker, help, controls
+- [x] mockup.js keeps only boot + renderAll; map/help/state-input event wiring moves next to the code that owns its mutable state
+- [x] Fingerprints identical, console clean, tests pass, lint clean, no file over ~400 lines
+Result: 21 modules, largest views/map.js (294 lines), mockup.js now 78 lines. 816/816 fingerprints identical; map zoom, help tips, state search, drawer and tab keys exercised in the browser.

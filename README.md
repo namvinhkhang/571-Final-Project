@@ -34,7 +34,8 @@ Optional env vars: `FDA_API_KEY`, `SOCRATA_APP_TOKEN`.
 | `js/data/fdaClient.js`, `norsClient.js`, `fsisClient.js`, `http.js` | API clients (retries, paging) |
 | `js/data/store.js` | browser loader (snapshot + live refresh) |
 | `scripts/` | `build-data.js`, `serve.js` (zero-dependency static server) |
-| `mockups/` | the dashboard: `index.html`, `mockup.js` (views and shared filter state), `mockup.css`, `layout.js` (resizable panels); D3, the US map and the font are vendored in `vendor/`, so it runs offline |
+| `mockups/` | the dashboard: `index.html`, `mockup.css`, `layout.js` (resizable panels) and `mockup.js` (entry: boot and redraw); D3, the US map and the font are vendored in `vendor/`, so it runs offline |
+| `mockups/lib/`, `views/`, `ui/` | shared state, formatting and tooltip; one file per chart (map, trend, firms, heatmap, change, incidents, outbreaks, list, drawer); filters, presets, URL state, state picker, help and event wiring |
 | `tasks/` | working plan (`todo.md`) and the 5-minute demo script (`demo-script.md`) |
 | `tests/` | `node:test` suites; `tests/live/` hits the real APIs |
 

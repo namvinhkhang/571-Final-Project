@@ -364,7 +364,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .pane .chart { flex: 1 1 0; min-height: 180px; }
 .pane > .chart-causes { min-height: 320px; }
 .incident { width: 100%; margin-top: 8px; }
-#causes-sub:empty, #network-note:empty { display: none; }
+#causes-sub:empty, #network-note:empty, #firms-note:empty { display: none; }
 .panel.is-empty .chart > svg { opacity: 0.15; }
 .panel.is-empty .chart::after { content: "No matching recalls"; position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-2); }
 
@@ -373,6 +373,7 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .legend-item { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .swatch-dot { border-radius: 50%; }
+.swatch-partial { background: var(--class-1); opacity: 0.5; outline: 1px dashed var(--chart-ink); outline-offset: -1px; }
 .swatch-range { width: 14px; border: 1px solid var(--blue); background: var(--blue-bg); }
 .swatch-line { width: 18px; border-top: 2px solid var(--chart-ink); }
 .swatch-solid { border-top-color: var(--ink-2); }

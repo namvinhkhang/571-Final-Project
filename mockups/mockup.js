@@ -169,6 +169,13 @@ function size(svgSel) {
   return { w: Math.max(200, r.width), h: Math.max(120, r.height) };
 }
 const trunc = (s, n) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+/** Give an SVG label its full text as a native tooltip, for labels that trunc() shortened. */
+const withTitle = (sel, full) => sel.each(function (d) { d3.select(this).selectAll('title').data([full(d)]).join('title').text((t) => t); });
+/** The month (YYYY-MM) of the newest data when that month is not over yet, else null. */
+function partialMonth() {
+  const [y, m, d] = S.maxDate.split('-').map(Number);
+  return d < new Date(Date.UTC(y, m, 0)).getUTCDate() ? S.maxDate.slice(0, 7) : null;
+}
 /** True when the panels fill the window (≥1000px); false for the stacked single-column layout. */
 const isDashboardLayout = isDesktopLayout;
 
@@ -482,6 +489,7 @@ function renderTrend() {
   const x = d3.scaleBand(series.map((d) => d.month), [m.l, w - m.r]).paddingInner(0.15);
   const y = d3.scaleLinear([0, d3.max(series, (d) => d.total) || 1], [h - m.b, m.t]).nice();
   const stack = d3.stack().keys([1, 2, 3])(series);
+  const partial = partialMonth();
 
   const [from, to] = dateWindow();
   const end = to ?? S.maxDate;
@@ -497,7 +505,12 @@ function renderTrend() {
     .selectAll('g').data(stack).join('g').attr('fill', (s) => CLASS_COLOR[s.key])
     .selectAll('rect').data((s) => s).join('rect')
     .attr('x', (d) => x(d.data.month)).attr('width', x.bandwidth())
-    .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1])));
+    .attr('y', (d) => y(d[1])).attr('height', (d) => Math.max(0, y(d[0]) - y(d[1])))
+    // The newest month is still filling in: faded with a dashed edge, so a low bar is not read as a drop.
+    .attr('fill-opacity', (d) => (d.data.month === partial ? 0.5 : 1))
+    .style('stroke', (d) => (d.data.month === partial ? 'var(--chart-ink)' : null))
+    .attr('stroke-dasharray', '2 2');
+  d3.select('#partial-legend').attr('hidden', partial && series.some((d) => d.month === partial) ? null : true);
 
   const span = from ? Math.round((Date.parse(end) - Date.parse(from)) / 864e5) + 1 : 365;
   const cmp = periodComparison(items, { asOf: end, days: span, minDate: S.minDate });
@@ -536,7 +549,7 @@ function renderTrend() {
       const i = Math.floor((px - m.l) / x.step());
       const d = series[Math.max(0, Math.min(series.length - 1, i))];
       const prev = prevOf(d.month);
-      showTip(e, `<div class="tt-title">${MONTHS_FULL[+d.month.slice(5) - 1]} ${d.month.slice(0, 4)}</div>${ttRow('Class I', d[1], CLASS_COLOR[1])}${ttRow('Class II', d[2], CLASS_COLOR[2])}${ttRow('Class III', d[3], CLASS_COLOR[3])}${ttRow('Total', fmt(d.total))}${prev != null ? ttRow('A year earlier', fmt(prev)) : ''}${d.month === S.maxDate.slice(0, 7) && S.maxDate.slice(8) < '28' ? `<div class="tt-note">Partial month: reports through ${S.maxDate}</div>` : ''}`);
+      showTip(e, `<div class="tt-title">${MONTHS_FULL[+d.month.slice(5) - 1]} ${d.month.slice(0, 4)}</div>${ttRow('Class I', d[1], CLASS_COLOR[1])}${ttRow('Class II', d[2], CLASS_COLOR[2])}${ttRow('Class III', d[3], CLASS_COLOR[3])}${ttRow('Total', fmt(d.total))}${prev != null ? ttRow('A year earlier', fmt(prev)) : ''}${d.month === partialMonth() ? `<div class="tt-note">Partial month: reports through ${S.maxDate}</div>` : ''}`);
     })
     .on('mouseleave.tt', hideTip);
   // reflect the current window in the brush without triggering a filter change
@@ -553,7 +566,9 @@ function renderTrend() {
 function renderFirms() {
   const svg = d3.select('#firms');
   const { w, h } = size(svg);
-  const firms = firmSummary(view(['firmKeys']), { limit: 12, sortBy: S.firmSort });
+  const ranked = firmSummary(view(['firmKeys']), { limit: 0, sortBy: S.firmSort });
+  const firms = ranked.slice(0, 12);
+  d3.select('#firms-note').text(ranked.length > firms.length ? `Showing the top ${firms.length} of ${fmt(ranked.length)} firms in this selection.` : '');
   firms.forEach((f) => S.firmNames.set(f.firmKey, f.firm));
   const lead = firms[0];
   setTitle('#firms-title', lead ? S.firmSort === 'severity' ? `${niceName(lead.firm)} ranks first on severity (${lead.byClass[1]} Class I, ${lead.byClass[2]} Class II)` : `${niceName(lead.firm)} has the most ${unitShort(2)} (${lead.total})` : null, 'Top firms');
@@ -607,10 +622,12 @@ function heatmap(svgId, table, { rowFmt = (r) => r, colFmt = (c) => c, value = (
     .attr('transform', (c) => (vertical
       ? `translate(${x(c) + x.bandwidth() / 2 + 4},${m.t - 6}) rotate(-90)`
       : `translate(${x(c) + x.bandwidth() / 2 - 4},${m.t - 8}) rotate(-35)`))
-    .text((c) => trunc(String(colFmt(c)), vertical ? 17 : 22));
+    .text((c) => trunc(String(colFmt(c)), vertical ? 17 : 22))
+    .call(withTitle, (c) => String(colFmt(c)));
   svg.selectAll('text.row').data(table.rows, (r) => r).join('text').attr('class', 'row row-label')
     .attr('x', m.l - 8).attr('y', (r) => y(r) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
-    .text((r) => trunc(rowFmt(r), 20));
+    .text((r) => trunc(rowFmt(r), 20))
+    .call(withTitle, (r) => rowFmt(r));
   svg.selectAll('rect.hm-cell').data(table.cells, (c) => `${c.row}|${c.col}`).join('rect').attr('class', 'hm-cell')
     .attr('x', (c) => x(c.col)).attr('y', (c) => y(c.row)).attr('width', x.bandwidth()).attr('height', y.bandwidth())
     .attr('fill', (c) => (c.count ? color(value(c)) : EMPTY_FILL))
@@ -788,6 +805,7 @@ function renderNetwork() {
   const maxChars = Math.floor((m.l - 10) / 6.4);
   rows.append('text').attr('class', 'row-label').classed('selected', (f) => S.f.firmKeys.includes(f.firmKey))
     .attr('x', m.l - 8).attr('y', (f) => rowY.get(f.firmKey)).attr('dy', '0.35em').attr('text-anchor', 'end').text((f) => trunc(niceName(f.firm), maxChars))
+    .call(withTitle, (f) => niceName(f.firm))
     .style('cursor', 'pointer').on('click', (e, f) => setFilter({ firmKeys: toggleIn(S.f.firmKeys, f.firmKey) }));
 }
 
@@ -1102,6 +1120,7 @@ function showPane(id) {
     t.tabIndex = on ? 0 : -1;
   });
   document.querySelectorAll('.side-column .pane').forEach((p) => { p.hidden = p.id !== id; });
+  if (id === 'sec-network') renderNetwork();
 }
 
 function wireTabs() {
@@ -1546,7 +1565,7 @@ function render() {
   renderYoy();
   renderFirms();
   renderHeat();
-  renderNetwork();
+  if (!document.getElementById('sec-network').hidden) renderNetwork(); // the heaviest hidden chart; showPane draws it on open
   renderOutbreaks();
   // Recall charts with nothing to draw get an explicit message instead of a blank or flat chart.
   // (The CDC card is excluded: its data does not depend on most recall filters.)

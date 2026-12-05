@@ -90,3 +90,13 @@ Status: Phases 0, 1 (mostly), 2, and most of 3 done. Remaining: data card, per-c
 - Impeccable design review (isolated agent): 28/40. Applied: Start-as moved to top of filters, CDC KPIs when the map shows CDC data, consistent number format on CDC bars, suggest list opens upward.
 - Not applied, on purpose: hiding the T-labels (they tie each view to the Deliverable 2 tasks for the rubric); merging the CDC orange into the recall blue (hue says which dataset).
 - Not done: Change-tab sort toggle, "showing 13 of N" on Firms, label on Incidents that it ignores the date filter.
+
+## Git co-author cleanup
+
+- [x] Audit local history and published branch tips for Claude co-author credits.
+- [x] Save a recovery copy and remove the two Claude co-author trailers.
+- [x] Verify commit trees and other metadata, then update and check the fork branch.
+
+### Git cleanup review
+
+Three commits were checked. The feature commits were rewritten as `1ea49ca` and `be471bf` with identical file trees and human author metadata. The GitHub fork branch resolves to `be471bf`.

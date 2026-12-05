@@ -3,11 +3,13 @@
 One-page D3 dashboard of federal food recalls (openFDA + USDA FSIS) with CDC NORS outbreak context.
 No npm installs are needed; it uses only Node ≥ 20 built-ins (`fetch`, `node:test`, `http`).
 
+Live demo: https://namvinhkhang.github.io/571-Final-Project/ (GitHub Pages, published by `.github/workflows/pages.yml`).
+
 ## Run it
 
 ```bash
 npm run build-data   # download the APIs → data/recalls.json, data/outbreaks.json (~30 s)
-npm start            # http://localhost:8080  (redirects to the prototype in mockups/)
+npm start            # http://localhost:8080  (redirects to the dashboard in mockups/)
 npm test             # unit + mocked-API + snapshot-integrity tests
 npm run test:live    # hits the real APIs to detect schema changes
 ```
@@ -32,11 +34,13 @@ Optional env vars: `FDA_API_KEY`, `SOCRATA_APP_TOKEN`.
 | `js/data/fdaClient.js`, `norsClient.js`, `fsisClient.js`, `http.js` | API clients (retries, paging) |
 | `js/data/store.js` | browser loader (snapshot + live refresh) |
 | `scripts/` | `build-data.js`, `serve.js` (zero-dependency static server) |
-| `mockups/` | the D3 prototype (layouts A and B) |
+| `mockups/` | the dashboard: `index.html`, `mockup.js` (views and shared filter state), `mockup.css`, `layout.js` (resizable panels); D3, the US map and the font are vendored in `vendor/`, so it runs offline |
+| `tasks/` | working plan (`todo.md`) and the 5-minute demo script (`demo-script.md`) |
 | `tests/` | `node:test` suites; `tests/live/` hits the real APIs |
 
 ## Known data caveats
 - openFDA report dates start in 2012 (not 2004).
 - About 2% of FDA records have no parseable distribution; "US" / "domestic" counts as nationwide.
-- CDC NORS is published through 2023; newer date windows fall back to the latest 5 years.
+- CDC NORS is published through 2023; newer date windows fall back to the latest 5 years. The per-million map uses Census 2024 population estimates (`js/data/population.js`).
+- Period comparisons are switched off under "open only", because older recalls have mostly closed and the trend would be an artifact.
 - Firm↔firm links (T7) are inferred from a shared ingredient + same cause within 60 days, and are labeled approximate.

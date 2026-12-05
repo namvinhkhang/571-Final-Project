@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Food Recall Watch — Dashboard prototype</title>
+  <link rel="stylesheet" href="mockup.css" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+</head>
+<body class="layout-a">
+  <div class="loading" id="loading">Loading 30,000+ recall records…</div>
+
+  <div class="app">
+    <!-- ============================================================ sidebar -->
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">R</div> Recall Watch</div>
+      <nav class="nav">
+        <div class="nav-label">Dashboard</div>
+        <a href="#top" class="active"><span class="ico">▦</span> Overview</a>
+        <a href="#sec-map"><span class="ico">◍</span> Where it shipped</a>
+        <a href="#sec-list"><span class="ico">≡</span> Recall list</a>
+        <a href="#sec-trend"><span class="ico">∿</span> Trends</a>
+        <a href="#sec-firms"><span class="ico">▤</span> Suppliers</a>
+        <a href="#sec-causes"><span class="ico">▩</span> Causes &amp; seasons</a>
+        <a href="#sec-network"><span class="ico">⋔</span> Linked incidents</a>
+        <a href="#sec-outbreaks"><span class="ico">✚</span> Outbreaks (CDC)</a>
+        <div class="nav-label">Quick views</div>
+        <a href="#" data-preset="consumer"><span class="ico">○</span> Consumer</a>
+        <a href="#" data-preset="distributor"><span class="ico">○</span> Distributor</a>
+        <a href="#" data-preset="grocery"><span class="ico">○</span> Grocery store</a>
+        <a href="#" data-preset="restaurant"><span class="ico">○</span> Restaurant</a>
+      </nav>
+      <div class="sidebar-foot" id="source-note">
+        <strong>Sources</strong><br />openFDA Food Enforcement<br />USDA FSIS Recalls<br />CDC NORS Outbreaks
+      </div>
+    </aside>
+
+    <!-- ============================================================ main -->
+    <main class="main" id="top">
+      <div class="topbar">
+        <div class="crumbs"><b>Dashboard</b><span>/</span>Food Recall Overview</div>
+        <div class="topbar-right">
+          <span class="lbl" style="color:var(--muted);font-size:12px">Layout</span>
+          <div class="seg" id="layout-switch">
+            <button data-layout="a" class="on">A · Sidebar grid</button>
+            <button data-layout="b">B · KPI rail</button>
+          </div>
+          <button class="btn" id="share-btn" title="Copy a link to this exact view">Share view</button>
+        </div>
+      </div>
+
+      <div class="page-head">
+        <div>
+          <h1>Food Recall Overview</h1>
+          <p>Federal food recalls (FDA and USDA FSIS) with CDC outbreak context. Search for a brand or ingredient,
+            or click any state, bar or cell to filter every view on the page.</p>
+        </div>
+        <div class="asof" id="asof"></div>
+      </div>
+
+      <!-- filter bar -->
+      <div class="filters">
+        <div class="search"><input id="f-text" type="search" placeholder="Search brand, product, ingredient, lot code…" /></div>
+        <select id="f-state" title="State the product shipped to"><option value="">All states</option></select>
+        <select id="f-category"><option value="">All categories</option></select>
+        <select id="f-cause"><option value="">All causes</option></select>
+        <select id="f-range" title="Report date">
+          <option value="all">All time (2012–)</option>
+          <option value="30">Last 30 days</option>
+          <option value="365" selected>Last 12 months</option>
+          <option value="1825">Last 5 years</option>
+          <option value="custom" disabled>Custom (brushed)</option>
+        </select>
+        <span class="class-chip" data-class="1"><i style="background:var(--class-1)"></i>Class I</span>
+        <span class="class-chip" data-class="2"><i style="background:var(--class-2)"></i>Class II</span>
+        <span class="class-chip" data-class="3"><i style="background:var(--class-3)"></i>Class III</span>
+        <label class="toggle"><input type="checkbox" id="f-open" /> Open only</label>
+        <span class="spacer"></span>
+        <span class="lbl">Count</span>
+        <div class="seg" id="f-unit">
+          <button data-unit="event" class="on" title="One recall event can cover many products">Events</button>
+          <button data-unit="product">Products</button>
+        </div>
+        <div class="seg" id="f-source">
+          <button data-source="FDA" class="on">FDA</button>
+          <button data-source="FSIS" class="on">USDA</button>
+        </div>
+      </div>
+      <div class="active-filters" id="active-filters"></div>
+
+      <!-- ============================================================ grid -->
+      <div class="grid">
+        <section class="area-kpi"><div class="kpis" id="kpis"></div></section>
+
+        <section class="card area-map" id="sec-map">
+          <div class="card-head">
+            <div>
+              <h3>Where recalled products shipped <span class="task-tags"><span>T2</span><span>T6</span><span>T8</span></span></h3>
+              <div class="sub" id="map-sub">Recalls reaching each state · click a state to filter</div>
+            </div>
+            <div class="seg" id="map-mode">
+              <button data-mode="recalls" class="on">Recalls</button>
+              <button data-mode="outbreaks">Outbreak illnesses</button>
+            </div>
+          </div>
+          <div class="card-body"><svg id="map" width="100%" height="100%"></svg><div class="callout" id="nationwide-callout"></div></div>
+          <div class="card-foot"><div class="legend" id="map-legend"></div><span>● size = recalling firms based in state</span></div>
+        </section>
+
+        <section class="card area-list" id="sec-list">
+          <div class="card-head">
+            <div>
+              <h3>Recalls <span class="task-tags"><span>T1</span><span>T3</span><span>T9</span><span>T12</span></span></h3>
+              <div class="sub" id="list-sub"></div>
+            </div>
+            <select class="mini-select" id="list-sort">
+              <option value="date">Newest first</option>
+              <option value="severity">Most severe first</option>
+            </select>
+          </div>
+          <div class="card-body">
+            <div class="list-tabs" id="list-tabs">
+              <button data-tab="all" class="on">All in view</button>
+              <button data-tab="open">Open</button>
+              <button data-tab="watch">★ Watchlist</button>
+            </div>
+            <div class="list-scroll" id="list"></div>
+          </div>
+        </section>
+
+        <section class="card area-trend" id="sec-trend">
+          <div class="card-head">
+            <div>
+              <h3>Recalls per month by severity <span class="task-tags"><span>T4</span><span>T11</span></span></h3>
+              <div class="sub">Drag across the chart to set a custom date range · double-click to reset</div>
+            </div>
+            <div class="legend">
+              <span><i style="background:var(--class-1)"></i>Class I</span>
+              <span><i style="background:var(--class-2)"></i>Class II</span>
+              <span><i style="background:var(--class-3)"></i>Class III</span>
+            </div>
+          </div>
+          <div class="card-body"><svg id="trend" width="100%" height="100%"></svg></div>
+        </section>
+
+        <section class="card area-firms" id="sec-firms">
+          <div class="card-head">
+            <div>
+              <h3>Firms with the most recalls <span class="task-tags"><span>T4</span><span>T5</span><span>T14</span></span></h3>
+              <div class="sub">Stacked by class · click a firm to filter</div>
+            </div>
+            <div class="seg" id="firm-sort">
+              <button data-sort="total" class="on">Count</button>
+              <button data-sort="severity">Severity</button>
+            </div>
+          </div>
+          <div class="card-body"><svg id="firms" width="100%" height="100%"></svg></div>
+        </section>
+
+        <section class="card area-causes" id="sec-causes">
+          <div class="card-head">
+            <div>
+              <h3>What goes wrong, by product type <span class="task-tags"><span>T5</span><span>T10</span></span></h3>
+              <div class="sub">Category × cause · click a cell to filter</div>
+            </div>
+          </div>
+          <div class="card-body"><svg id="causes" width="100%" height="100%"></svg></div>
+          <div class="card-foot"><div class="legend" id="causes-legend"></div></div>
+        </section>
+
+        <section class="card area-season">
+          <div class="card-head">
+            <div>
+              <h3>Seasonality <span class="task-tags"><span>T13</span></span></h3>
+              <div class="sub">Share of each category's recalls by month · click to filter</div>
+            </div>
+          </div>
+          <div class="card-body"><svg id="season" width="100%" height="100%"></svg></div>
+          <div class="card-foot"><div class="legend" id="season-legend"></div></div>
+        </section>
+
+        <section class="card area-network" id="sec-network">
+          <div class="card-head">
+            <div>
+              <h3>Linked incidents: shared ingredient <span class="task-tags"><span>T7</span></span></h3>
+              <div class="sub">Firms recalling for the same cause and ingredient within 60 days (inferred)</div>
+            </div>
+            <select class="mini-select" id="incident"></select>
+          </div>
+          <div class="card-body"><svg id="network" width="100%" height="100%"></svg></div>
+          <div class="card-foot">
+            <div class="legend">
+              <span><i class="dash"></i>inferred (approximate)</span>
+              <span><i class="solid"></i>supplier named in reason</span>
+              <span><i style="background:var(--class-1);border-radius:50%"></i>I</span>
+              <span><i style="background:var(--class-2);border-radius:50%"></i>II</span>
+              <span><i style="background:var(--class-3);border-radius:50%"></i>III</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="card area-yoy">
+          <div class="card-head">
+            <div>
+              <h3>This year vs last year <span class="task-tags"><span>T11</span></span></h3>
+              <div class="sub" id="yoy-sub">Bar = last 12 months · tick = prior 12 months</div>
+            </div>
+          </div>
+          <div class="card-body"><svg id="yoy" width="100%" height="100%"></svg></div>
+        </section>
+
+        <section class="card area-outbreaks" id="sec-outbreaks">
+          <div class="card-head">
+            <div>
+              <h3>Outbreak illnesses (CDC) <span class="task-tags"><span>context</span></span></h3>
+              <div class="sub" id="outbreak-sub">Foodborne outbreaks 2012–2023</div>
+            </div>
+          </div>
+          <div class="card-body"><svg id="outbreaks" width="100%" height="100%"></svg></div>
+          <div class="card-foot"><span>Shown as context: outbreaks are not linked to individual recalls.</span></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+  <script type="module" src="mockup.js"></script>
+</body>
+</html>

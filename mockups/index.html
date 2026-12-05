@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Food Recall Watch</title>
+  <meta name="description" content="Explore US food recalls and CDC outbreak reports by state, severity, cause and firm. Built for shoppers, grocers, restaurants, suppliers and public-health analysts." />
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="fonts.css" />
+  <link rel="stylesheet" href="mockup.css" />
+  <script src="vendor/d3.min.js"></script>
+  <script src="vendor/topojson-client.min.js"></script>
+</head>
+<body>
+  <div class="loading" id="loading">Loading recall data…</div>
+
+  <div class="app" id="top">
+    <header class="topbar">
+      <button type="button" class="text-button filters-toggle" id="filters-toggle" aria-controls="filter-panel" aria-expanded="false">
+        Filters <span class="count" id="filter-count-btn" hidden></span>
+      </button>
+      <h1>Food Recall Watch</h1>
+      <p class="data-info" id="asof"></p>
+      <div class="topbar-actions">
+        <button type="button" class="text-button" id="share-btn" title="Copy a link to this view">Copy link</button>
+        <button type="button" class="text-button" id="help-btn" aria-haspopup="dialog">About the data</button>
+      </div>
+    </header>
+
+    <section class="brief" id="brief" aria-live="polite">
+      <p class="brief-q" id="brief-q"></p>
+      <p class="brief-meta" id="brief-meta"></p>
+    </section>
+
+    <main class="dashboard">
+      <!-- left: filters (collapses to a rail) -->
+      <aside class="column filters-column" id="filter-panel" aria-label="Filters">
+        <div class="rail">
+          <button type="button" class="rail-button" id="filters-expand" aria-label="Show filters">
+            <span>Filters</span> <span class="count" id="filter-count-rail" hidden></span>
+          </button>
+        </div>
+
+        <div class="filters-body">
+          <div class="column-header">
+            <h2>Filters <span class="count" id="filter-count" hidden></span></h2>
+            <button type="button" class="text-button" id="reset-all">Reset</button>
+            <button type="button" class="icon-button" id="filters-collapse" aria-label="Hide filters" title="Hide filters"><span class="ico" style="--ico:var(--i-chevron-left)" aria-hidden="true"></span></button>
+          </div>
+
+          <form class="scroll filter-form" id="filters" onsubmit="return false">
+            <fieldset class="filter-group" id="presets">
+              <legend>Start as</legend>
+              <div class="preset-list">
+                <button type="button" data-preset="consumer" aria-pressed="false"><b>My groceries</b><span>Past year, most serious first</span></button>
+                <button type="button" data-preset="grocery" aria-pressed="false"><b>Grocery store</b><span>Open recalls, last 30 days</span></button>
+                <button type="button" data-preset="restaurant" aria-pressed="false"><b>Restaurant</b><span>Open recalls on fresh foods</span></button>
+                <button type="button" data-preset="distributor" aria-pressed="false"><b>Suppliers</b><span>Five years, firms by severity</span></button>
+                <button type="button" data-preset="health" aria-pressed="false"><b>Public health</b><span>CDC illnesses, latest years</span></button>
+              </div>
+            </fieldset>
+
+            <div class="filter-group">
+              <label class="visually-hidden" for="f-text">Search</label>
+              <input class="input" id="f-text" type="search" placeholder="Product, brand, UPC or lot code" />
+              <p class="search-hint" id="search-hint" hidden></p>
+              <p class="active-filters" id="active-filters" aria-live="polite"></p>
+            </div>
+
+            <fieldset class="filter-group">
+              <legend>Shipped to</legend>
+              <div class="state-picker" id="state-picker">
+                <label class="visually-hidden" for="f-state-input">State or ZIP code</label>
+                <div class="chips-box" id="state-box">
+                  <span class="chips" id="state-chips"></span>
+                  <input id="f-state-input" type="text" autocomplete="off" placeholder="State or ZIP code" role="combobox"
+                    aria-autocomplete="list" aria-expanded="false" aria-controls="state-suggest" />
+                </div>
+                <ul class="suggest" id="state-suggest" role="listbox" hidden></ul>
+              </div>
+              <div class="chip-row" id="region-chips" role="group" aria-label="Regions"></div>
+              <label class="check"><input type="checkbox" id="map-nationwide" checked /> Count nationwide recalls</label>
+            </fieldset>
+
+            <div class="filter-group">
+              <label class="group-label" for="f-range">Date reported</label>
+              <select class="select" id="f-range">
+                <option value="30">Last 30 days</option>
+                <option value="365" selected>Last 12 months</option>
+                <option value="1825">Last 5 years</option>
+                <option value="all">Since 2012</option>
+                <option value="custom" disabled>Custom</option>
+              </select>
+            </div>
+
+            <fieldset class="filter-group">
+              <legend>Severity <button type="button" class="info" data-info="classes" aria-label="What do the classes mean?">i</button></legend>
+              <div class="chip-row" id="f-classes">
+                <label class="choice-chip"><input type="checkbox" value="1" checked /><span><i class="swatch" style="background:var(--class-1)"></i>Class I</span></label>
+                <label class="choice-chip"><input type="checkbox" value="2" checked /><span><i class="swatch" style="background:var(--class-2)"></i>Class II</span></label>
+                <label class="choice-chip"><input type="checkbox" value="3" checked /><span><i class="swatch" style="background:var(--class-3)"></i>Class III</span></label>
+              </div>
+              <div class="chip-row">
+                <label class="choice-chip"><input type="checkbox" id="f-open" /><span>Open only</span></label>
+              </div>
+            </fieldset>
+
+            <div class="filter-group">
+              <label class="group-label" for="f-category">Category</label>
+              <select class="select" id="f-category"><option value="">All categories</option></select>
+              <label class="group-label" for="f-cause">Cause</label>
+              <select class="select" id="f-cause"><option value="">All causes</option></select>
+            </div>
+          </form>
+        </div>
+      </aside>
+
+      <div class="divider divider-v" data-divider="filters" role="separator" aria-orientation="vertical" aria-label="Resize filters" tabindex="0"></div>
+
+      <!-- center: metrics, map, monthly timeline (overview + date brush) -->
+      <div class="column center-column">
+        <section class="panel metric-strip" aria-label="Summary">
+          <dl class="metrics" id="kpis"></dl>
+          <div class="unit-control">
+            <span class="label" id="unit-label">Count <button type="button" class="info" data-info="unit" aria-label="Events or products?">i</button></span>
+            <div class="view-tabs" role="radiogroup" aria-labelledby="unit-label">
+              <label><input type="radio" name="unit" value="event" checked /><span>Events</span></label>
+              <label><input type="radio" name="unit" value="product" /><span>Products</span></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel map-panel" id="sec-map">
+          <div class="panel-header">
+            <h2 id="map-title">Recalls by state</h2>
+            <div class="map-controls">
+              <button type="button" class="text-button" id="map-clear" hidden>Clear state</button>
+              <div class="view-tabs" id="map-mode" role="radiogroup" aria-label="Map shows">
+                <label><input type="radio" name="map-mode" value="recalls" checked /><span>Recalls</span></label>
+                <label><input type="radio" name="map-mode" value="outbreaks" /><span>CDC illnesses</span></label>
+              </div>
+              <div class="view-tabs" id="map-rate" role="radiogroup" aria-label="Illnesses shown as" hidden>
+                <label><input type="radio" name="map-rate" value="count" checked /><span>Count</span></label>
+                <label><input type="radio" name="map-rate" value="rate" /><span>Per million</span></label>
+              </div>
+              <div class="zoom-buttons" role="group" aria-label="Map zoom">
+                <button type="button" id="zoom-out" aria-label="Zoom out"><span class="ico" style="--ico:var(--i-minus)" aria-hidden="true"></span></button>
+                <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+                <button type="button" id="zoom-reset" class="hidden">Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="map-wrap">
+            <div class="chart chart-map">
+              <svg id="map" width="100%" role="group" aria-label="US map of recalls by state. Use Tab to move between states and Enter to select."></svg>
+            </div>
+            <div class="small-states" id="small-states" role="group" aria-label="Small states"></div>
+          </div>
+          <div class="map-footer legend">
+            <span id="map-legend"></span>
+            <span class="legend-item" id="dot-legend"><svg width="10" height="10" aria-hidden="true"><circle cx="5" cy="5" r="4" class="firm-dot" /></svg>
+              Firm locations <button type="button" class="info" data-info="dots" aria-label="What are the gray circles?">i</button></span>
+            <span class="map-note"><span id="nationwide-callout"></span> <span id="map-sub"></span></span>
+          </div>
+        </section>
+
+        <section class="panel timeline-panel" id="sec-trend">
+          <div class="panel-header">
+            <h2 id="trend-title">Recalls per month</h2>
+            <div class="legend">
+              <span class="legend-item"><i class="swatch" style="background:var(--class-1)"></i>Class I</span>
+              <span class="legend-item"><i class="swatch" style="background:var(--class-2)"></i>Class II</span>
+              <span class="legend-item"><i class="swatch" style="background:var(--class-3)"></i>Class III</span>
+              <span class="legend-item"><i class="swatch-line"></i>Year earlier</span>
+              <span class="legend-item"><i class="swatch swatch-range"></i>Selected dates</span>
+            </div>
+          </div>
+          <div class="chart chart-trend"><svg id="trend" width="100%" height="100%" aria-label="Recalls per month by severity. Drag to choose dates."></svg></div>
+        </section>
+      </div>
+
+      <div class="divider divider-v" data-divider="charts" role="separator" aria-orientation="vertical" aria-label="Resize side panel" tabindex="0"></div>
+
+      <!-- right: one view at a time, so nothing hides below the fold -->
+      <div class="column side-column" id="analytics" aria-label="Views">
+        <div class="tablist" id="side-tabs" role="tablist" aria-label="Views">
+          <button type="button" role="tab" id="tab-list" data-pane="sec-list" aria-selected="true" aria-controls="sec-list">Records</button>
+          <button type="button" role="tab" id="tab-causes" data-pane="sec-causes" aria-selected="false" aria-controls="sec-causes" tabindex="-1">Causes</button>
+          <button type="button" role="tab" id="tab-yoy" data-pane="sec-yoy" aria-selected="false" aria-controls="sec-yoy" tabindex="-1">Change</button>
+          <button type="button" role="tab" id="tab-firms" data-pane="sec-firms" aria-selected="false" aria-controls="sec-firms" tabindex="-1">Firms</button>
+          <button type="button" role="tab" id="tab-network" data-pane="sec-network" aria-selected="false" aria-controls="sec-network" tabindex="-1">Incidents</button>
+          <button type="button" role="tab" id="tab-outbreaks" data-pane="sec-outbreaks" aria-selected="false" aria-controls="sec-outbreaks" tabindex="-1">CDC</button>
+        </div>
+
+        <section class="panel pane" id="sec-list" role="tabpanel" aria-labelledby="tab-list">
+          <div class="panel-header">
+            <h2>Recall records <button type="button" class="info" data-info="alert" aria-label="About the recall labels">i</button></h2>
+            <div class="list-controls">
+              <label class="label">Sort
+                <select class="select select-small" id="list-sort">
+                  <option value="date">Newest</option>
+                  <option value="severity">Most serious</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p class="header-count" id="list-sub"></p>
+          <nav class="tabs" id="list-tabs" aria-label="Recall lists">
+            <a href="#" data-tab="all" class="on">All</a>
+            <a href="#" data-tab="open">Open</a>
+            <a href="#" data-tab="watch">Saved</a>
+          </nav>
+          <div class="list" id="list" tabindex="-1"></div>
+        </section>
+
+        <section class="panel pane" id="sec-causes" role="tabpanel" aria-labelledby="tab-causes" hidden>
+          <div class="panel-header">
+            <h2 id="causes-title">Causes by category</h2>
+            <div class="view-tabs" id="heat-mode" role="radiogroup" aria-label="Heatmap shows">
+              <label><input type="radio" name="heat-mode" value="category" checked /><span>By cause</span></label>
+              <label><input type="radio" name="heat-mode" value="month" /><span>By month</span></label>
+            </div>
+          </div>
+          <div class="legend" id="causes-legend"></div>
+          <div class="chart chart-causes"><svg id="causes" width="100%" height="100%"></svg></div>
+          <p class="footnote" id="causes-sub"></p>
+        </section>
+
+        <section class="panel pane" id="sec-yoy" role="tabpanel" aria-labelledby="tab-yoy" hidden>
+          <div class="panel-header"><h2 id="yoy-title">Change by category</h2></div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:var(--seq-300)"></i>Last 12 months</span>
+            <span class="legend-item"><i class="swatch-tick"></i>Previous 12 months</span>
+          </div>
+          <div class="chart chart-yoy"><svg id="yoy" width="100%" height="100%"></svg></div>
+        </section>
+
+        <section class="panel pane" id="sec-firms" role="tabpanel" aria-labelledby="tab-firms" hidden>
+          <div class="panel-header">
+            <h2 id="firms-title">Top firms</h2>
+            <div class="view-tabs" id="firm-sort" role="radiogroup" aria-label="Rank firms by">
+              <label><input type="radio" name="firm-sort" value="total" checked /><span>Most recalls</span></label>
+              <label><input type="radio" name="firm-sort" value="severity" /><span>Most serious</span></label>
+            </div>
+          </div>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch" style="background:var(--class-1)"></i>Class I</span>
+            <span class="legend-item"><i class="swatch" style="background:var(--class-2)"></i>Class II</span>
+            <span class="legend-item"><i class="swatch" style="background:var(--class-3)"></i>Class III</span>
+          </div>
+          <div class="chart chart-firms"><svg id="firms" width="100%" height="100%"></svg></div>
+        </section>
+
+        <section class="panel pane" id="sec-network" role="tabpanel" aria-labelledby="tab-network" hidden>
+          <div class="panel-header">
+            <h2><span id="network-title">Linked incidents</span>
+              <button type="button" class="info" data-info="links" aria-label="How incidents are built">i</button></h2>
+            <span class="tag">Grouping is inferred</span>
+          </div>
+          <select class="select select-small incident" id="incident" aria-label="Incident"></select>
+          <div class="legend">
+            <span class="legend-item"><i class="swatch swatch-dot" style="background:var(--class-1)"></i>Dot colour: most serious class</span>
+            <span class="legend-item"><i class="swatch swatch-dot"></i>Dot size: products recalled</span>
+            <span class="legend-item"><i class="swatch-line swatch-solid"></i>Supplier named in the recall</span>
+            <span class="legend-item"><i class="swatch swatch-window"></i>60-day window</span>
+          </div>
+          <div class="chart chart-network"><svg id="network" width="100%" height="100%"></svg></div>
+          <p class="footnote" id="network-note"></p>
+        </section>
+
+        <section class="panel pane" id="sec-outbreaks" role="tabpanel" aria-labelledby="tab-outbreaks" hidden>
+          <div class="panel-header">
+            <h2><span id="outbreaks-title">CDC outbreak illnesses</span> <button type="button" class="info" data-info="cdc" aria-label="About the CDC data">i</button></h2>
+          </div>
+          <p class="subtitle" id="outbreak-years"></p>
+          <div class="chart chart-outbreaks"><svg id="outbreaks" width="100%" height="100%"></svg></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-header">
+      <h2 id="help-title">About the data</h2>
+      <button type="button" class="icon-button" id="help-close" aria-label="Close"><span class="ico" style="--ico:var(--i-x)" aria-hidden="true"></span></button>
+    </div>
+    <div class="dialog-body">
+      <h3>What it contains</h3>
+      <p id="source-counts"></p>
+      <p>Each recall record is one product named in a government recall notice. Records from the same company announcement are grouped into one <b>recall event</b>, so the dashboard can count events or products. CDC records are foodborne outbreaks, not recalls.</p>
+
+      <h3>Where it comes from</h3>
+      <ul>
+        <li><a href="https://open.fda.gov/apis/food/enforcement/" target="_blank" rel="noopener">openFDA food enforcement reports</a>: refreshed live each time the page loads.</li>
+        <li><a href="https://www.fsis.usda.gov/recalls" target="_blank" rel="noopener">USDA FSIS recalls and public alerts</a>: meat, poultry and egg products.</li>
+        <li><a href="https://www.cdc.gov/nors/" target="_blank" rel="noopener">CDC NORS</a>: outbreak illnesses by pathogen, state and year.</li>
+      </ul>
+
+      <h3>Attributes</h3>
+      <table class="attr-table">
+        <thead><tr><th>Attribute</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Date reported</td><td>Time</td><td>FDA dates start in 2012</td></tr>
+          <tr><td>Severity class</td><td>Ordered (I, II, III)</td><td>Class I can cause serious illness or death. USDA public alerts have no class</td></tr>
+          <tr><td>Status</td><td>Category</td><td>Open (ongoing, pending) or closed</td></tr>
+          <tr><td>Firm</td><td>Category, many values</td><td>Named company, with city and state</td></tr>
+          <tr><td>States reached</td><td>Set of categories</td><td>Read from the distribution text; “nationwide” counts as every state</td></tr>
+          <tr><td>Cause, food category, allergens, ingredient</td><td>Category</td><td>Derived by keyword rules from the reason and product text</td></tr>
+          <tr><td>Illnesses, pathogen, year, state</td><td>Number, category</td><td>CDC outbreaks only</td></tr>
+        </tbody>
+      </table>
+
+      <h3>How the pieces connect</h3>
+      <ul>
+        <li>Events contain products. A firm has many recalls. A recall reaches many states.</li>
+        <li>An <b>incident</b> is several firms recalling the same ingredient for the same cause within 60 days. This grouping is inferred, except where a notice names a supplier.</li>
+        <li>CDC outbreaks are not linked to individual recalls. They are context for the same causes.</li>
+      </ul>
+
+      <h3>Limits to keep in mind</h3>
+      <ul>
+        <li>The map shows where food was shipped. A darker state does not mean a higher risk of illness.</li>
+        <li>Product counts do not show how much food was affected.</li>
+        <li>About 2% of FDA records have no readable distribution. Records list states, not cities or stores, so a ZIP code selects the whole state.</li>
+        <li>Open status depends on age: older recalls have mostly closed, so the dashboard does not compare periods while “open only” is on.</li>
+        <li>CDC data ends in 2023. Newer date ranges use the latest five years.</li>
+        <li>Long lot-code lists are shortened in this copy of the data, so codes near the end of a long list may not be searchable.</li>
+      </ul>
+
+      <h3>Using the dashboard</h3>
+      <ul>
+        <li>Start with a role on the left, or search a product, brand, UPC or lot code.</li>
+        <li>Click a state, bar, heatmap square, firm or dot to filter every view. Shift-click a state to select only that state. Ctrl+scroll zooms the map.</li>
+        <li>Drag across the monthly timeline to choose dates. Double-click it to go back to the last 12 months.</li>
+        <li>Open a recall record for lot codes, dates and a link to the source.</li>
+        <li>Drag the dividers to resize the panels. Double-click a divider to reset it.</li>
+      </ul>
+
+      <div class="dialog-actions">
+        <button type="button" class="text-button" id="reset-layout">Reset layout</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <div class="backdrop" id="sheet-backdrop"></div>
+  <div class="backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true" aria-label="Recall details"></aside>
+
+  <script type="module" src="mockup.js"></script>
+</body>
+</html>

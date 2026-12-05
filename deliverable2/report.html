@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Deliverable 2: Food Recall Watch prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap" />
+<style>
+  @page { size: Letter; margin: 0.55in 0.6in; }
+  * { box-sizing: border-box; }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; font-family: "Source Serif 4", Georgia, serif; font-size: 9.4pt; line-height: 1.3; color: #1b1a17; }
+  .todo { background: #fff3c4; }
+
+  header { border-bottom: 2px solid #1b1a17; padding-bottom: 5pt; margin-bottom: 7pt; }
+  header h1 { font-size: 15pt; margin: 0; line-height: 1.15; }
+  header p { margin: 2pt 0 0; font-family: "Public Sans", sans-serif; font-size: 8pt; color: #4a4741; }
+
+  .text { column-count: 2; column-gap: 0.28in; }
+  h2 { font-family: "Public Sans", sans-serif; font-size: 10pt; margin: 7pt 0 3pt; break-after: avoid; }
+  h2:first-child { margin-top: 0; }
+  h2 small { font-weight: 400; color: #77736b; }
+  p { margin: 0 0 4pt; text-align: left; hyphens: auto; }
+  ul { margin: 0 0 4pt; padding-left: 11pt; }
+  li { margin: 0 0 2pt; }
+  b.k { font-family: "Public Sans", sans-serif; font-size: 8.2pt; display: inline-block; min-width: 9pt; text-align: center;
+        background: #1b1a17; color: #fbfaf7; border-radius: 50%; padding: 0 2.5pt; margin-right: 2pt; }
+  .fig-ref { font-style: italic; }
+
+  table { width: 100%; border-collapse: collapse; font-family: "Public Sans", sans-serif; font-size: 7.3pt; line-height: 1.22; margin: 3pt 0 4pt; break-inside: avoid; }
+  th, td { text-align: left; vertical-align: top; padding: 1.6pt 3pt 1.6pt 0; border-bottom: 0.5pt solid #d8d3c8; }
+  th { border-bottom: 1pt solid #1b1a17; font-weight: 700; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+
+  /* figure pages */
+  .fig-page { break-before: page; font-family: "Public Sans", sans-serif; }
+  figure { margin: 0 0 9pt; break-inside: avoid; }
+  figure img { display: block; border: 0.5pt solid #d8d3c8; }
+  figcaption { font-size: 7.8pt; line-height: 1.3; color: #4a4741; margin-top: 3pt; }
+  figcaption b { color: #1b1a17; }
+  .p3 { display: grid; grid-template-columns: 3.25in 1fr; gap: 0.25in; }
+  .p3 img { width: 3.25in; }
+  .key { font-size: 8pt; line-height: 1.32; }
+  .key h3 { font-size: 10pt; margin: 0 0 5pt; }
+  .key dl { margin: 0 0 8pt; display: grid; grid-template-columns: 16pt 1fr; row-gap: 4.2pt; }
+  .key dt b.k { font-size: 8pt; }
+  .key dd { margin: 0; }
+  .key dd span { color: #77736b; }
+  .row { display: flex; gap: 0.2in; align-items: flex-start; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Food Recall Watch: Interactive Dashboard Prototype</h1>
+  <p>CSE 571 Semester Project, Deliverable 2 · Team <span class="todo">[team name / members]</span> ·
+     Live prototype: <span class="todo">[URL, or "run <code>npm start</code> → localhost:8080"]</span> ·
+     Built in D3 v7 on a snapshot of 29,609 FDA, 1,245 USDA FSIS and 9,038 CDC NORS records (through Nov 14, 2026), refreshed live from openFDA on load.</p>
+</header>
+
+<div class="text">
+
+<h2>Q1 · Views and Visual Representations</h2>
+<p>The prototype is a single scrolling page that answers four questions in order of urgency for our users (shoppers, grocery stores,
+restaurants and distributors): <i>Is anything near me recalled? Is it getting worse? Who and why? How are incidents connected?</i>
+All three sources are normalized into one record shape (date, severity class I–III, open/closed status, firm, states reached, and derived
+cause, food category and allergens), so every view reads the same filtered data. The individual views are listed below; letters refer to <span class="fig-ref">Figure 1</span>.</p>
+<ul>
+  <li><b class="k">A</b><b class="k">B</b><b class="k">C</b> <b>Interface components.</b> Four role presets, a filter bar (free-text search, searchable multi-state picker, ZIP→state lookup, date window, severity), and a plain-English sentence restating every active filter.</li>
+  <li><b class="k">D</b> <b>Headline and ledger.</b> One large count set inside a sentence with its change on the prior period, followed by four supporting facts: open Class I recalls, last 7 days, most common cause, CDC outbreak illnesses.</li>
+  <li><b class="k">E</b> <b>Choropleth map</b> of recalls by destination state (quantized sequential blue), with gray circles at recalling firms' locations and labeled tiles for small Northeast states. A toggle re-encodes it as CDC outbreak illnesses on a separate orange ramp so the two measures are never confused.</li>
+  <li><b class="k">F</b> <b>Recall list</b> (All / Still open / Saved), sortable by date or severity, opening a full-record detail drawer.</li>
+  <li><b class="k">G</b> <b>Monthly stacked bars</b> (2012–present) split by severity, overlaid with a line for the same month one year earlier.</li>
+  <li><b class="k">H</b> <b>Year-over-year bullet bars</b> per food category: bar = last 12 months, black tick = the 12 months before.</li>
+  <li><b class="k">I</b> <b>Ranked horizontal bars</b> of firms, stacked by class, sortable by total or by seriousness.</li>
+  <li><b class="k">J</b> <b>Heatmap</b> of cause × food category, switchable to category × month (row-normalized) to expose seasonality.</li>
+  <li><b class="k">K</b> <b>Node-link diagram</b>: an ingredient hub linked to every firm that recalled it for the same cause within 60 days; node color = firm's worst class, solid edge = supplier named in the notice, dashed = inferred.</li>
+  <li><b class="k">L</b> <b>Bar chart</b> of CDC outbreak illnesses by pathogen, shown as context only.</li>
+</ul>
+<p><b>Shared encodings.</b> Severity is always a one-hue red ordinal ramp (Class I darkest) and magnitude is always one-hue blue; red is used for nothing
+else, so “red = dangerous” holds everywhere on the page. Severity labels pair a color swatch with text so color is never the only cue. Every chart
+title is written as its current finding (e.g. “California received the most recalls in the last 12 months (250)”) and is recomputed whenever the filters change.</p>
+
+<h2>Q2 · Interaction and Navigation</h2>
+<p><b>Coordinated views through one shared filter state.</b> Every view is both a filter control and a filter target: clicking a state, a month, a
+category bar, a heatmap cell, a firm or a network node filters the whole page (<span class="fig-ref">Figure 2</span>). Filtering is crossfilter-style:
+each view ignores its own dimension, so when Ohio is selected the map still shows every other state for comparison while the headline,
+list and all other charts narrow to Ohio. Click adds a state, Shift-click isolates it, and region buttons (with “+ neighbors”) select groups.</p>
+<p><b>Visible, reversible state.</b> The filter sentence (<b class="k">C</b>) restates every filter in words; each fragment is clickable to remove it, and
+“Clear all” resets. “More filters” opens automatically whenever a filter inside it is active, so nothing filters the page invisibly.</p>
+<p><b>Guided entry.</b> Role presets (<span class="fig-ref">Figure 3</span>) configure several controls in one click: a grocery store gets open
+recalls from the last 30 days sorted by severity; a supplier-vetting distributor gets five years with firms ranked by seriousness. Each preset
+says what it will do; clicking it again restores the default. A ZIP code resolves offline to a state, with a note that recall data is state-level.</p>
+<p><b>Overview → zoom/filter → details on demand.</b> Every mark has a tooltip (<span class="fig-ref">Figure 4a</span>); map states are also
+keyboard-focusable. Selecting a recall opens a drawer with the full record (reason, lot codes, distribution, dates, link to the original
+government record) and a “See every recall by this firm” pivot (<span class="fig-ref">4b</span>). Brushing the monthly chart sets a custom
+date window that propagates to every view (<span class="fig-ref">Figure 5</span>); double-click resets.</p>
+<p><b>Navigation and exploration.</b> Sections are ordered from personal to analytical and titled as questions. In-view toggles change the
+encoding without leaving the page (recalls vs outbreak illnesses, firm sort, heatmap mode, count events vs products, include nationwide recalls).
+The map supports zoom and pan; an incident selector steps through linked-ingredient clusters (<span class="fig-ref">Figure 6</span>). Users can
+save recalls and mark them done (stored in the browser), and “Copy a link to this view” encodes the full filter state in the URL for sharing.</p>
+
+<h2>Q3 · Prototype Figures <small>(pages 3–5)</small></h2>
+<p>All figures are screenshots of the working D3 prototype, not mockups. <b>Figure 1</b> annotates the whole page with view letters A–L.
+<b>Figure 2</b> shows coordinated filtering after one click on Ohio. <b>Figure 3</b> shows a role preset applied. <b>Figure 4</b> shows details
+on demand (map tooltip and recall drawer). <b>Figure 5</b> shows a brushed date range propagating to the year-over-year view.
+<b>Figure 6</b> shows the heatmap and the linked-incident network at full size.</p>
+
+<h2>Q4 · Design Rationale and Fit to Deliverable 1 Tasks</h2>
+<p><b>Why these encodings.</b> <i>Map:</i> “did it reach my state” is the first question for consumers and retailers, and recalls are reported by
+distribution state, so a choropleth of raw counts answers it directly. Nationwide recalls are counted in every state but called out separately
+and can be excluded, so they do not flatten the map. <i>Stacked monthly bars:</i> 14 years of discrete monthly counts need an aligned baseline;
+stacking by class shows the severity mix without a second chart, and the prior-year line gives a year-over-year comparison in place.
+<i>Bullet bars:</i> comparing two values per category is more accurate as length plus a tick than as paired bars, at half the space.
+<i>Horizontal bars:</i> firm names are long and must stay readable; stacking supports the “most serious” ranking. <i>Heatmap:</i> two categorical
+dimensions (10 × 8) with counts fit a matrix without overplotting; row-normalizing the month view stops large categories from hiding seasonal peaks.
+<i>Node-link:</i> the linked-incident task is about relationships, and all firms share one ingredient, so a hub-and-spoke layout is the simplest
+faithful form. Dashed edges keep inferred links honest. <i>List and drawer:</i> users ultimately act on a specific product and lot code, which only a table-like view can show.</p>
+<p><b>Why these interactions.</b> Users arrive with different questions, so presets and search shorten the path to a first answer. Linked filtering
+lets an analyst chain questions (state → category → firm) without re-entering filters, and the filter sentence prevents the common
+dashboard failure of hidden state. Details on demand keep the overview uncluttered while still exposing the full government record.</p>
+<table>
+  <thead><tr><th>Task</th><th>Deliverable 1 task</th><th>Views</th><th>Key interaction</th></tr></thead>
+  <tbody>
+    <tr><td>T1</td><td>Check whether a product or brand has been recalled</td><td>B, F</td><td>Search, sort by severity</td></tr>
+    <tr><td>T2</td><td>See recalls distributed to my state</td><td>E, D</td><td>Click state, ZIP lookup</td></tr>
+    <tr><td>T3</td><td>Read a recall's reason, lot codes and distribution</td><td>F</td><td>Detail drawer</td></tr>
+    <tr><td>T4</td><td>Track recall volume over time</td><td>G, I</td><td>Brush date range</td></tr>
+    <tr><td>T5</td><td>Identify the most common causes</td><td>J, D, I</td><td>Click cell / tooltip</td></tr>
+    <tr><td>T6</td><td>Compare states and regions</td><td>E</td><td>Multi-select, regions</td></tr>
+    <tr><td>T7</td><td>Find firms linked by a shared ingredient</td><td>K</td><td>Incident selector, click node</td></tr>
+    <tr><td>T8</td><td>See where outbreak illnesses occur</td><td>E, L</td><td>Map mode toggle</td></tr>
+    <tr><td>T9</td><td>Monitor recalls that are still open</td><td>F, D</td><td>Still-open tab, preset</td></tr>
+    <tr><td>T10</td><td>Relate causes to food categories</td><td>J</td><td>Click cell to filter</td></tr>
+    <tr><td>T11</td><td>Tell whether recalls are rising vs last year</td><td>G, H, D</td><td>Prior-year line, ticks</td></tr>
+    <tr><td>T12</td><td>Save and follow up on recalls</td><td>F</td><td>Save / mark done</td></tr>
+    <tr><td>T13</td><td>Find seasonal patterns by category</td><td>J</td><td>Category × month mode</td></tr>
+    <tr><td>T14</td><td>Rank firms by recall seriousness</td><td>I</td><td>Sort by most serious</td></tr>
+  </tbody>
+</table>
+<p><b>Known limits carried into the final system.</b> openFDA report dates start in 2012; about 2% of FDA records have no parseable distribution;
+CDC NORS is published only through 2023 and is not linkable to individual recalls, so it is labeled as context; firm-to-firm links are approximate.</p>
+
+</div>
+
+<!-- ============================== figure page 1 -->
+<section class="fig-page p3">
+  <figure>
+    <img src="figures/fig1_overview.png" alt="Full dashboard with views labeled A through L" />
+  </figure>
+  <div class="key">
+    <h3>Figure 1. The full dashboard, views labeled</h3>
+    <dl>
+      <dt><b class="k">A</b></dt><dd>Role presets <span>· T1, T9</span></dd>
+      <dt><b class="k">B</b></dt><dd>Filter bar: search, states, ZIP, dates, severity <span>· T1, T2</span></dd>
+      <dt><b class="k">C</b></dt><dd>Active filters as a removable sentence</dd>
+      <dt><b class="k">D</b></dt><dd>Headline figure + ledger <span>· T2, T9, T11</span></dd>
+      <dt><b class="k">E</b></dt><dd>Choropleth map, recalls or outbreak illnesses <span>· T2, T6, T8</span></dd>
+      <dt><b class="k">F</b></dt><dd>Recall list with tabs, save, detail drawer <span>· T1, T3, T9, T12</span></dd>
+      <dt><b class="k">G</b></dt><dd>Monthly stacked bars + prior-year line, brushable <span>· T4, T11</span></dd>
+      <dt><b class="k">H</b></dt><dd>Year-over-year bullet bars by category <span>· T11</span></dd>
+      <dt><b class="k">I</b></dt><dd>Firms ranked, stacked by class <span>· T4, T5, T14</span></dd>
+      <dt><b class="k">J</b></dt><dd>Heatmap: cause × category or category × month <span>· T5, T10, T13</span></dd>
+      <dt><b class="k">K</b></dt><dd>Linked-incident network <span>· T7</span></dd>
+      <dt><b class="k">L</b></dt><dd>CDC outbreak illnesses by pathogen <span>· context, T8</span></dd>
+    </dl>
+    <p>Sections run from personal (“Has anything near me been recalled?”) to analytical (“Who and why”, “Outbreaks and linked incidents”).
+    Every view on the page reads one shared filter state; clicking any mark filters all the others.</p>
+    <p>Color is consistent across views: one-hue red for severity class only, one-hue blue for counts, and a separate orange ramp
+    when the map switches to outbreak illnesses.</p>
+  </div>
+</section>
+
+<!-- ============================== figure page 2 -->
+<section class="fig-page">
+  <figure>
+    <img src="figures/fig2_linked_ohio.png" style="width:7.0in" alt="Dashboard after clicking Ohio" />
+    <figcaption><b>Figure 2. Coordinated views.</b> One click on Ohio updates everything at once: the filter sentence (“shipped to Ohio”),
+    the headline (186 recalls, down 15%), the ledger, the map title and the recall list. The map keeps the other states visible but faded,
+    so Ohio can still be compared with its neighbors.</figcaption>
+  </figure>
+  <figure>
+    <img src="figures/fig3_preset.png" style="width:7.0in" alt="Grocery store preset applied" />
+    <figcaption><b>Figure 3. Guided setup.</b> The “Running a grocery store” preset sets the date window to 30 days and turns on “Only
+    recalls that are still open” and severity sorting. It also opens “More filters” so the changed control is visible, and the
+    filter sentence confirms the result.</figcaption>
+  </figure>
+</section>
+
+<!-- ============================== figure page 3 -->
+<section class="fig-page">
+  <div class="row">
+    <figure style="margin-bottom:6pt">
+      <img src="figures/fig4a_tooltip.png" style="height:2.9in" alt="Map tooltip for Texas" />
+    </figure>
+    <figure style="margin-bottom:6pt">
+      <img src="figures/fig4b_drawer.png" style="height:2.9in" alt="Recall detail drawer" />
+    </figure>
+  </div>
+  <figure>
+    <figcaption><b>Figure 4. Details on demand.</b> (a) Hovering or focusing a state shows recalls, nationwide share, Class I and open
+    counts, top cause and latest recall. (b) Selecting a recall opens the full record with save, mark done, a pivot to every recall by
+    that firm, and a link to the original government record.</figcaption>
+  </figure>
+  <figure>
+    <img src="figures/fig5_brush.png" style="width:6.2in" alt="Brushed date range on the monthly chart" />
+    <figcaption><b>Figure 5. Brushing time.</b> Dragging across the monthly chart selects June 2024 – May 2025. The title, the
+    year-over-year category comparison and every other view switch to that window.</figcaption>
+  </figure>
+  <figure>
+    <img src="figures/fig6_heatmap_network.png" style="width:6.5in" alt="Heatmap and linked incident network" />
+    <figcaption><b>Figure 6. Pattern views.</b> Left: cause × category heatmap; clicking a cell filters the page. Right: firms that recalled
+    sunflower for Listeria within 60 days of each other; solid edges are documented supplier links, dashed edges are inferred.</figcaption>
+  </figure>
+</section>
+
+</body>
+</html>

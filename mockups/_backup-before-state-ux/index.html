@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Food Recall Watch</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" />
+  <link rel="stylesheet" href="mockup.css" />
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+</head>
+<body>
+  <div class="loading" id="loading">Loading recall data…</div>
+
+  <div class="page" id="top">
+    <!-- ============================================================ header -->
+    <header class="masthead">
+      <div>
+        <h1>Food Recall Watch</h1>
+        <p class="dek">Every federal food recall from the FDA and USDA since 2012, with CDC outbreak data for context.
+          Search for a brand or ingredient, or click a state, bar or square on any chart to narrow the whole page.</p>
+      </div>
+      <div class="asof" id="asof"></div>
+    </header>
+
+    <!-- ============================================================ filters -->
+    <form class="filters" id="filters" onsubmit="return false">
+      <div class="filter-row">
+        <label class="search">
+          <span class="vh">Search</span>
+          <input id="f-text" type="search" placeholder="Search a brand, product, ingredient or lot code" />
+        </label>
+        <label class="field">
+          <span>Shipped to</span>
+          <select id="f-state" title="State the product shipped to"><option value="">Any state</option></select>
+        </label>
+        <label class="field">
+          <span>Reported</span>
+          <select id="f-range">
+            <option value="30">Last 30 days</option>
+            <option value="365" selected>Last 12 months</option>
+            <option value="1825">Last 5 years</option>
+            <option value="all">Since 2012</option>
+            <option value="custom" disabled>Custom (chosen on chart)</option>
+          </select>
+        </label>
+        <fieldset class="field severity" id="f-classes">
+          <legend>Severity</legend>
+          <label><input type="checkbox" value="1" checked /> <span class="sev c1">Class I</span></label>
+          <label><input type="checkbox" value="2" checked /> <span class="sev c2">II</span></label>
+          <label><input type="checkbox" value="3" checked /> <span class="sev c3">III</span></label>
+        </fieldset>
+      </div>
+
+      <details class="more" id="more-filters">
+        <summary>More filters</summary>
+        <div class="more-grid">
+          <label class="field">
+            <span>I'm a…</span>
+            <select id="f-preset">
+              <option value="">(no preset)</option>
+              <option value="consumer">Shopper checking my food</option>
+              <option value="grocery">Grocery store</option>
+              <option value="restaurant">Restaurant</option>
+              <option value="distributor">Distributor vetting suppliers</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Food category</span>
+            <select id="f-category"><option value="">All categories</option></select>
+          </label>
+          <label class="field">
+            <span>Cause</span>
+            <select id="f-cause"><option value="">All causes</option></select>
+          </label>
+          <fieldset class="field">
+            <legend>Agency</legend>
+            <label><input type="checkbox" name="source" value="FDA" checked /> FDA</label>
+            <label><input type="checkbox" name="source" value="FSIS" checked /> USDA</label>
+          </fieldset>
+          <fieldset class="field" title="One recall event can cover many products">
+            <legend>Count each</legend>
+            <label><input type="radio" name="unit" value="event" checked /> recall event</label>
+            <label><input type="radio" name="unit" value="product" /> product</label>
+          </fieldset>
+          <label class="check"><input type="checkbox" id="f-open" /> Only recalls that are still open</label>
+        </div>
+      </details>
+    </form>
+
+    <p class="active-filters" id="active-filters"></p>
+
+    <div class="stats" id="kpis"></div>
+
+    <!-- ============================================================ 1. near me -->
+    <section class="block" id="sec-map">
+      <h2>Has anything near me been recalled?</h2>
+      <div class="split split-map">
+        <figure class="chart-fig">
+          <div class="fig-head">
+            <h3 id="map-title">Where recalled food went</h3>
+            <div class="radios" id="map-mode">
+              <label><input type="radio" name="map-mode" value="recalls" checked /> Recalls</label>
+              <label><input type="radio" name="map-mode" value="outbreaks" /> Outbreak illnesses</label>
+            </div>
+          </div>
+          <div class="chart chart-map"><svg id="map" width="100%" height="100%"></svg></div>
+          <p class="map-callout" id="nationwide-callout"></p>
+          <figcaption>
+            <div class="legend" id="map-legend"></div>
+            <span id="map-sub"></span>
+          </figcaption>
+          <p class="task-tags">Tasks T2, T6, T8</p>
+        </figure>
+
+        <div class="recalls" id="sec-list">
+          <div class="fig-head">
+            <h3>Recalls <span class="count" id="list-sub"></span></h3>
+            <label class="inline-select">Sort
+              <select id="list-sort">
+                <option value="date">newest first</option>
+                <option value="severity">most serious first</option>
+              </select>
+            </label>
+          </div>
+          <nav class="list-tabs" id="list-tabs">
+            <a href="#" data-tab="all" class="on">All matching</a>
+            <a href="#" data-tab="open">Still open</a>
+            <a href="#" data-tab="watch">Saved</a>
+          </nav>
+          <div class="list-scroll" id="list"></div>
+          <p class="task-tags">Tasks T1, T3, T9, T12</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ 2. trends -->
+    <section class="block" id="sec-trend">
+      <h2>Trends</h2>
+      <div class="split split-trend">
+        <figure class="chart-fig">
+          <h3 id="trend-title">Recalls per month</h3>
+          <div class="chart chart-trend"><svg id="trend" width="100%" height="100%"></svg></div>
+          <figcaption>
+            Each bar is one month, stacked by severity:
+            <b class="sev c1">Class I</b> (could cause serious illness or death), <b class="sev c2">Class II</b>, <b class="sev c3">Class III</b>.
+            The black line is the same month a year earlier. Drag across the chart to pick your own dates; double-click to reset.
+          </figcaption>
+          <p class="task-tags">Tasks T4, T11</p>
+        </figure>
+        <figure class="chart-fig">
+          <h3 id="yoy-title">Change by category</h3>
+          <div class="chart chart-yoy"><svg id="yoy" width="100%" height="100%"></svg></div>
+          <figcaption id="yoy-sub"></figcaption>
+          <p class="task-tags">Task T11</p>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============================================================ 3. who and why -->
+    <section class="block" id="sec-firms">
+      <h2>Who and why</h2>
+      <div class="split split-who">
+        <figure class="chart-fig">
+          <div class="fig-head">
+            <h3 id="firms-title">Firms with the most recalls</h3>
+            <div class="radios" id="firm-sort">
+              <label><input type="radio" name="firm-sort" value="total" checked /> Most recalls</label>
+              <label><input type="radio" name="firm-sort" value="severity" /> Most serious</label>
+            </div>
+          </div>
+          <div class="chart chart-firms"><svg id="firms" width="100%" height="100%"></svg></div>
+          <figcaption>Bars are split by <b class="sev c1">Class I</b>, <b class="sev c2">II</b> and <b class="sev c3">III</b>. Click a firm to see only its recalls.</figcaption>
+          <p class="task-tags">Tasks T4, T5, T14</p>
+        </figure>
+
+        <figure class="chart-fig" id="sec-causes">
+          <div class="fig-head">
+            <h3 id="causes-title">What goes wrong</h3>
+            <div class="radios" id="heat-mode">
+              <label><input type="radio" name="heat-mode" value="category" checked /> Cause by category</label>
+              <label><input type="radio" name="heat-mode" value="month" /> Category by month</label>
+            </div>
+          </div>
+          <div class="chart chart-causes"><svg id="causes" width="100%" height="100%"></svg></div>
+          <figcaption>
+            <div class="legend" id="causes-legend"></div>
+            <span id="causes-sub"></span>
+          </figcaption>
+          <p class="task-tags">Tasks T5, T10, T13</p>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============================================================ 4. outbreaks + network -->
+    <section class="block" id="sec-network">
+      <h2>Outbreaks and linked incidents</h2>
+      <div class="split split-net">
+        <figure class="chart-fig">
+          <div class="fig-head">
+            <h3 id="network-title">Firms hit by the same ingredient</h3>
+            <label class="inline-select">Incident <select id="incident"></select></label>
+          </div>
+          <div class="chart chart-network"><svg id="network" width="100%" height="100%"></svg></div>
+          <figcaption>
+            Firms that recalled the same ingredient for the same cause within 60 days. Solid lines mean the recall names the supplier;
+            dashed lines are inferred and may be wrong. Circle color is each firm's most serious class, and the blue circle is the ingredient.
+          </figcaption>
+          <p class="task-tags">Task T7</p>
+        </figure>
+
+        <figure class="chart-fig" id="sec-outbreaks">
+          <h3 id="outbreak-title">Outbreak illnesses</h3>
+          <div class="chart chart-outbreaks"><svg id="outbreaks" width="100%" height="100%"></svg></div>
+          <figcaption><span id="outbreak-sub"></span> These are shown for context; CDC outbreaks aren't linked to individual recalls.</figcaption>
+          <p class="task-tags">Context</p>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============================================================ footer -->
+    <footer class="colophon">
+      <p>
+        Data: <a href="https://open.fda.gov/apis/food/enforcement/" target="_blank" rel="noopener">openFDA food enforcement reports</a>,
+        <a href="https://www.fsis.usda.gov/recalls" target="_blank" rel="noopener">USDA FSIS recalls</a> and
+        <a href="https://www.cdc.gov/nors/" target="_blank" rel="noopener">CDC NORS outbreaks</a>.
+        <span id="source-counts"></span>
+      </p>
+      <p class="colophon-tools">
+        <button type="button" class="linkish" id="share-btn" title="Copy a link to this exact view">Copy a link to this view</button>
+        <label class="check"><input type="checkbox" id="show-tasks" /> Show task mapping</label>
+      </p>
+      <p>CSE 571 semester project.</p>
+    </footer>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="drawer" id="drawer" aria-hidden="true"></aside>
+
+  <script type="module" src="mockup.js"></script>
+</body>
+</html>

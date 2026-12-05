@@ -1,0 +1,131 @@
+{
+  "generatedAt": "2026-11-22T20:06:11.050Z",
+  "sources": {
+    "FDA": {
+      "count": 29609,
+      "lastUpdated": "2026-11-11",
+      "lastReportDate": "2026-11-11",
+      "url": "https://open.fda.gov/apis/food/enforcement/"
+    },
+    "FSIS": {
+      "count": 1245,
+      "url": "https://www.fsis.usda.gov/recalls"
+    },
+    "NORS": {
+      "count": 9038,
+      "url": "https://data.cdc.gov/Foodborne-Waterborne-and-Related-Diseases/NORS/5xkq-dg7x"
+    }
+  },
+  "topCauses": [
+    {
+      "key": "Undeclared allergen",
+      "count": 7919
+    },
+    {
+      "key": "Listeria",
+      "count": 7625
+    },
+    {
+      "key": "Salmonella",
+      "count": 3599
+    },
+    {
+      "key": "Foreign material",
+      "count": 2732
+    },
+    {
+      "key": "Processing / temperature",
+      "count": 1875
+    },
+    {
+      "key": "Labeling / undeclared ingredient",
+      "count": 1408
+    },
+    {
+      "key": "Chemical / toxin",
+      "count": 1131
+    },
+    {
+      "key": "Other",
+      "count": 1090
+    },
+    {
+      "key": "Unapproved substance",
+      "count": 696
+    },
+    {
+      "key": "E. coli",
+      "count": 635
+    },
+    {
+      "key": "Other pathogen",
+      "count": 597
+    },
+    {
+      "key": "Mold / spoilage",
+      "count": 527
+    }
+  ],
+  "topCategories": [
+    {
+      "key": "Dairy",
+      "count": 5322
+    },
+    {
+      "key": "Produce",
+      "count": 4575
+    },
+    {
+      "key": "Bakery & grains",
+      "count": 4243
+    },
+    {
+      "key": "Leafy greens",
+      "count": 2669
+    },
+    {
+      "key": "Other",
+      "count": 2490
+    },
+    {
+      "key": "Seafood",
+      "count": 2124
+    },
+    {
+      "key": "Meat & poultry",
+      "count": 1895
+    },
+    {
+      "key": "Snacks & candy",
+      "count": 1838
+    },
+    {
+      "key": "Supplements",
+      "count": 1688
+    },
+    {
+      "key": "Nuts & seeds",
+      "count": 1339
+    },
+    {
+      "key": "Spices & sauces",
+      "count": 1248
+    },
+    {
+      "key": "Prepared foods",
+      "count": 742
+    },
+    {
+      "key": "Eggs",
+      "count": 234
+    },
+    {
+      "key": "Infant formula & baby food",
+      "count": 230
+    },
+    {
+      "key": "Beverages",
+      "count": 217
+    }
+  ]
+}

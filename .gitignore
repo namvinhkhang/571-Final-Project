@@ -1,0 +1,23 @@
+node_modules/
+data/raw/
+.DS_Store
+
+# Locally installed Claude skills (not for the repo)
+.claude/skills/hallmark/
+skills-lock.json
+
+# Playwright MCP scratch output
+.playwright-mcp/
+.hallmark/
+
+# Lecture slides (large, not part of the project)
+slides/
+
+# Impeccable skill, agents and local state (installed per machine)
+.claude/skills/
+.claude/agents/impeccable-*.md
+.impeccable/
+
+# Editor and build leftovers
+~$*
+__pycache__/

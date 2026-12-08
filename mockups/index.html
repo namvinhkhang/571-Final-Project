@@ -23,6 +23,7 @@
       <p class="data-info" id="asof"></p>
       <div class="topbar-actions">
         <button type="button" class="text-button" id="share-btn" title="Copy a link to this view">Copy link</button>
+        <button type="button" class="text-button" id="dashboard-overview-btn" aria-haspopup="dialog" aria-controls="dashboard-overview">Learn about the dashboard</button>
         <button type="button" class="text-button" id="help-btn" aria-haspopup="dialog">About the data</button>
       </div>
     </header>
@@ -184,13 +185,23 @@
 
       <!-- right: one view at a time, so nothing hides below the fold -->
       <div class="column side-column" id="analytics" aria-label="Views">
-        <div class="tablist" id="side-tabs" role="tablist" aria-label="Views">
-          <button type="button" role="tab" id="tab-list" data-pane="sec-list" aria-selected="true" aria-controls="sec-list">Records</button>
-          <button type="button" role="tab" id="tab-causes" data-pane="sec-causes" aria-selected="false" aria-controls="sec-causes" tabindex="-1">Causes</button>
-          <button type="button" role="tab" id="tab-yoy" data-pane="sec-yoy" aria-selected="false" aria-controls="sec-yoy" tabindex="-1">Change</button>
-          <button type="button" role="tab" id="tab-firms" data-pane="sec-firms" aria-selected="false" aria-controls="sec-firms" tabindex="-1">Firms</button>
-          <button type="button" role="tab" id="tab-network" data-pane="sec-network" aria-selected="false" aria-controls="sec-network" tabindex="-1">Incidents</button>
-          <button type="button" role="tab" id="tab-outbreaks" data-pane="sec-outbreaks" aria-selected="false" aria-controls="sec-outbreaks" tabindex="-1">CDC</button>
+        <div class="rail">
+          <button type="button" class="rail-button" id="charts-expand" aria-label="Show views" aria-controls="analytics" aria-expanded="false">
+            <span>Views</span>
+          </button>
+        </div>
+        <div class="side-header">
+          <div class="tablist" id="side-tabs" role="tablist" aria-label="Views">
+            <button type="button" role="tab" id="tab-list" data-pane="sec-list" aria-selected="true" aria-controls="sec-list">Records</button>
+            <button type="button" role="tab" id="tab-causes" data-pane="sec-causes" aria-selected="false" aria-controls="sec-causes" tabindex="-1">Causes</button>
+            <button type="button" role="tab" id="tab-yoy" data-pane="sec-yoy" aria-selected="false" aria-controls="sec-yoy" tabindex="-1">Change</button>
+            <button type="button" role="tab" id="tab-firms" data-pane="sec-firms" aria-selected="false" aria-controls="sec-firms" tabindex="-1">Firms</button>
+            <button type="button" role="tab" id="tab-network" data-pane="sec-network" aria-selected="false" aria-controls="sec-network" tabindex="-1">Incidents</button>
+            <button type="button" role="tab" id="tab-outbreaks" data-pane="sec-outbreaks" aria-selected="false" aria-controls="sec-outbreaks" tabindex="-1">CDC</button>
+          </div>
+          <button type="button" class="icon-button" id="charts-collapse" aria-label="Hide views" title="Hide views">
+            <span class="ico" style="--ico:var(--i-chevron-left)" aria-hidden="true"></span>
+          </button>
         </div>
 
         <section class="panel pane" id="sec-list" role="tabpanel" aria-labelledby="tab-list">
@@ -283,6 +294,53 @@
     </main>
   </div>
 
+  <dialog class="dialog role-guide" id="role-guide" aria-labelledby="role-guide-title">
+    <h2 id="role-guide-title" tabindex="-1">Start by selecting a role</h2>
+    <div id="role-guide-target"></div>
+    <div class="role-guide-actions">
+      <button type="button" class="text-button" id="role-guide-skip">Skip</button>
+    </div>
+  </dialog>
+
+  <dialog class="dialog" id="dashboard-overview" aria-labelledby="dashboard-overview-title">
+    <div class="dialog-header">
+      <h2 id="dashboard-overview-title">Learn about the dashboard</h2>
+      <form method="dialog">
+        <button type="submit" class="icon-button" aria-label="Close"><span class="ico" style="--ico:var(--i-x)" aria-hidden="true"></span></button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <section>
+        <h3>Problem</h3>
+        <p>Food recall notices are published one at a time. Comparing them by location, product, and date is difficult when people need to act quickly.</p>
+        <ul>
+          <li><strong>Shoppers</strong>. Check a brand, lot code, or undeclared allergen.</li>
+          <li><strong>Grocers and restaurants</strong>. Find open recalls that affect stock or ingredients.</li>
+          <li><strong>Distributors</strong>. Compare suppliers’ recall frequency and severity.</li>
+        </ul>
+        <p>Linked views reveal which states are affected and what problems recur. Faster answers help keep recalled food off shelves and menus.</p>
+      </section>
+      <section>
+        <h3>Dataset</h3>
+        <p>Public recall records from openFDA and the USDA Food Safety and Inspection Service. CDC NORS outbreak reports provide context.</p>
+        <ul>
+          <li><strong>Products and events</strong>. One recall event can cover multiple products. Counting events gives each incident equal weight.</li>
+          <li><strong>Key fields</strong>. Product and lot code, recalling firm, dates, severity class, status, cause, and states reached.</li>
+        </ul>
+        <p>Distribution text can be incomplete. The map shows states reached by shipments. CDC outbreak records are tracked separately from recalls.</p>
+      </section>
+      <section>
+        <h3>Solution</h3>
+        <p>Food Recall Watch connects a map, monthly timeline, and detail tabs in one interactive dashboard.</p>
+        <ul>
+          <li><strong>Overview</strong>. Darker blue shows more recalls shipped to a state. Monthly bars show volume, with red shades for severity.</li>
+          <li><strong>Explore</strong>. Start with a role, search by product or lot, click a state, or drag across the timeline. Linked views update together.</li>
+          <li><strong>Compare and verify</strong>. Explore causes, seasonality, yearly changes, firm rankings, and related incidents. Open a record for lot codes and its source notice.</li>
+        </ul>
+      </section>
+    </div>
+  </dialog>
+
   <dialog class="dialog" id="help-dialog" aria-labelledby="help-title">
     <div class="dialog-header">
       <h2 id="help-title">About the data</h2>
@@ -337,7 +395,7 @@
         <li>Click a state, bar, heatmap square, firm or dot to filter every view. Shift-click a state to select only that state. Ctrl+scroll zooms the map.</li>
         <li>Drag across the monthly timeline to choose dates. Double-click it to go back to the last 12 months.</li>
         <li>Open a recall record for lot codes, dates and a link to the source.</li>
-        <li>Drag the dividers to resize the panels. Double-click a divider to reset it.</li>
+        <li>Drag the dividers to resize the panels. Double-click a divider to reset it. On wide screens, use the arrows to collapse the side panels.</li>
       </ul>
 
       <div class="dialog-actions">

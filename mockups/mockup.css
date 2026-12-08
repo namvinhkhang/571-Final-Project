@@ -231,6 +231,12 @@ input[type="checkbox"] { width: 16px; height: 16px; margin: 0; accent-color: var
 .filters-collapsed [data-divider="filters"] { visibility: hidden; }
 .filters-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
+.charts-collapsed .side-column { flex-basis: 44px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.charts-collapsed .side-column .rail { display: flex; }
+.charts-collapsed .side-header, .charts-collapsed .side-column > .pane { display: none; }
+.charts-collapsed [data-divider="charts"] { visibility: hidden; }
+.side-column .rail-button span:first-child { transform: none; }
+
 /* ---------- panels ---------- */
 
 .panel { flex: none; min-width: 0; padding: 12px 16px; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
@@ -457,6 +463,14 @@ svg:has(.orow:hover) .orow:not(:hover) { opacity: 0.4; }
 .dialog-body b { color: var(--text); font-weight: 500; }
 .dialog-actions { display: flex; align-items: center; justify-content: flex-end; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
 
+.role-guide { width: min(320px, calc(100vw - 24px)); max-height: min(85vh, calc(100dvh - 24px)); padding: 12px 16px; }
+.role-guide.anchored { position: fixed; inset: var(--guide-top) auto auto var(--guide-left); width: var(--guide-width); max-height: calc(100dvh - var(--guide-top) - 12px); margin: 0; }
+.role-guide h2 { padding: 4px 0 8px; font-size: 16px; font-weight: 600; }
+.role-guide h2:focus { outline: none; }
+.role-guide .filter-group { padding: 8px 0; }
+.role-guide .preset-list button { white-space: normal; }
+.role-guide-actions { display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 4px; }
+
 .loading { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--page); color: var(--text-2); }
 /* ---------- below 1200px: filters stay a rail and open as a sheet ---------- */
 
@@ -481,12 +495,14 @@ svg:has(.orow:hover) .orow:not(:hover) { opacity: 0.4; }
   .app { height: auto; }
   .topbar { flex-wrap: wrap; height: auto; gap: 4px 12px; padding: 8px 12px; }
   .topbar .filters-toggle { display: inline-flex; align-items: center; gap: 8px; }
+  .topbar-actions { flex-wrap: wrap; }
   .data-info { order: 4; flex-basis: 100%; white-space: normal; }
   .dashboard { flex-direction: column; gap: 8px; padding: 8px; }
   .divider, .filters-collapsed .rail { display: none; }
   .filters-column, .filters-collapsed .filters-column { flex: none; border: 0; background: none; }
   .center-column, .side-column { flex: none; }
   .side-column { overflow: visible; }
+  #charts-collapse { display: none; }
   .map-panel, .map-wrap, .chart-map { flex: none; }
   .pane .chart { flex: none; height: 320px; }
   .map-wrap { flex-direction: column-reverse; }
@@ -503,10 +519,17 @@ svg:has(.orow:hover) .orow:not(:hover) { opacity: 0.4; }
 .brief-q { font-size: 18px; font-weight: 600; }
 .brief-meta { color: var(--text-2); font-size: 13px; }
 
-.tablist { flex: none; display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); }
+.side-header { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); }
+.side-header > .tablist { flex: 1; min-width: 0; }
+#charts-collapse { flex: none; }
+#charts-collapse .ico { transform: rotate(180deg); }
+.tablist { display: flex; overflow-x: auto; }
 .tablist [role="tab"] { flex: none; padding: 8px 8px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-2); font-weight: 500; cursor: pointer; }
 .tablist [role="tab"]:hover { color: var(--text); background: var(--hover); }
 .tablist [role="tab"][aria-selected="true"] { color: var(--blue-text); border-bottom-color: var(--blue); }
+@media (min-width: 1000px) {
+  .tablist [role="tab"] { padding-inline: 5px; }
+}
 
 .pane { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .pane[hidden] { display: none; }
@@ -519,6 +542,10 @@ svg:has(.orow:hover) .orow:not(:hover) { opacity: 0.4; }
 .attr-table th { color: var(--text); font-weight: 500; }
 .attr-table td { color: var(--text-2); }
 .attr-table td:first-child { color: var(--text); }
+
+#dashboard-overview .dialog-body section + section { margin-top: 16px; padding-top: 4px; border-top: 1px solid var(--border); }
+#dashboard-overview .dialog-body section h3 { margin: 8px 0 6px; font-size: 16px; font-weight: 600; }
+#dashboard-overview .dialog-body li + li { margin-top: 4px; }
 
 /* Stacked layout: panes take their own height (placed last so it beats the .pane flex rule above). */
 @media (max-width: 999px) {

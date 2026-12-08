@@ -169,6 +169,13 @@ function wirePanels() {
   matchMedia('(min-width: 1200px)').addEventListener('change', (e) => { if (e.matches) setSheet(false); });
 
   const dialog = document.getElementById('help-dialog');
+  const overview = document.getElementById('dashboard-overview');
+  document.getElementById('dashboard-overview-btn').addEventListener('click', () => overview.showModal());
+  overview.addEventListener('click', (e) => {
+    if (e.target !== overview) return;
+    const { left, top, right, bottom } = overview.getBoundingClientRect();
+    if (e.clientX < left || e.clientX >= right || e.clientY < top || e.clientY >= bottom) overview.close();
+  });
   document.getElementById('help-btn').addEventListener('click', () => dialog.showModal());
   document.getElementById('help-close').addEventListener('click', () => dialog.close());
   dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); }); // click on the backdrop

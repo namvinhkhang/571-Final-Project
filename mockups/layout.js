@@ -1,15 +1,15 @@
-// Resizable dashboard layout: draggable dividers for the filters column and the side panel,
-// plus collapsible filters, all saved in localStorage.
+// Resizable and collapsible dashboard columns, saved in localStorage.
 // Sizes are applied as CSS variables on .dashboard; the CSS does the rest.
 
 const KEY = 'rw.layout.v2';
-const DEFAULTS = { filters: 256, charts: 400, filtersCollapsed: false };
+const DEFAULTS = { filters: 256, charts: 400, filtersCollapsed: false, chartsCollapsed: false };
 const MIN = { filters: 240, center: 480, charts: 380 };
-const RAIL = 44;        // width of the collapsed filter rail
+const RAIL = 44;        // width of a collapsed rail
 const DIVIDER = 8;      // width of each divider, including its hit area
 
 let prefs = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
 const dash = document.querySelector('.dashboard');
+const chartsExpand = document.getElementById('charts-expand');
 
 const save = () => localStorage.setItem(KEY, JSON.stringify(prefs));
 const wide = () => matchMedia('(min-width: 1200px)').matches;    // filters can sit in the layout
@@ -20,11 +20,14 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function apply() {
   const total = dash.clientWidth - 24; // minus .dashboard padding
   const filtersOpen = wide() && !prefs.filtersCollapsed;
+  const chartsCollapsed = desktop() && prefs.chartsCollapsed;
   const filters = filtersOpen ? clamp(prefs.filters, MIN.filters, 400) : RAIL;
   const charts = clamp(prefs.charts, MIN.charts, Math.max(MIN.charts, total - filters - MIN.center - 2 * DIVIDER));
   dash.style.setProperty('--filters-w', `${filters}px`);
   dash.style.setProperty('--charts-w', `${charts}px`);
   dash.classList.toggle('filters-collapsed', !filtersOpen);
+  dash.classList.toggle('charts-collapsed', chartsCollapsed);
+  chartsExpand.setAttribute('aria-expanded', String(!chartsCollapsed));
   setAria('filters', filters, MIN.filters, 400);
   setAria('charts', charts, MIN.charts, Math.max(MIN.charts, total - filters - MIN.center));
 }
@@ -93,6 +96,12 @@ export function toggleFilters(collapsed = !prefs.filtersCollapsed) {
   save();
 }
 
+function toggleCharts(collapsed) {
+  prefs.chartsCollapsed = collapsed;
+  apply();
+  save();
+}
+
 export function resetLayout() {
   prefs = { ...DEFAULTS };
   localStorage.removeItem(KEY);
@@ -103,6 +112,9 @@ export const filtersInLayout = () => wide();
 export { desktop as isDesktopLayout };
 
 export function initLayout() {
+  const chartsCollapse = document.getElementById('charts-collapse');
+  chartsCollapse.addEventListener('click', () => { toggleCharts(true); chartsExpand.focus(); });
+  chartsExpand.addEventListener('click', () => { toggleCharts(false); chartsCollapse.focus(); });
   document.querySelectorAll('[data-divider]').forEach(wireDivider);
   // Re-fit when the window changes size.
   new ResizeObserver(apply).observe(dash);

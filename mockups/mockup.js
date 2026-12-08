@@ -9,6 +9,7 @@ import { S, render, setRenderer, view } from './lib/state.js';
 import { renderActiveFilters, renderSearchHint, syncControls } from './ui/activeFilters.js';
 import { wireControls } from './ui/controls.js';
 import { renderBrief } from './ui/presets.js';
+import { startDashboardIntro } from './ui/roleGuide.js';
 import { decodeState } from './ui/urlState.js';
 import { renderYoy } from './views/change.js';
 import { renderFirms } from './views/firms.js';
@@ -71,6 +72,7 @@ function renderAsOf() {
     d3.select('#loading').remove();
     initLayout();
     render();
+    startDashboardIntro();
   } catch (err) {
     d3.select('#loading').html(`<div style="max-width:520px;text-align:center"><b>Could not load data.</b><br/>${escapeHtml(err.message)}<br/><br/>Run <code>npm run build-data</code>, then <code>npm start</code>.</div>`);
     throw err;

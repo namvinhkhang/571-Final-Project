@@ -1,4 +1,4 @@
-// Top firms by recalls or by severity (T4, T5, T14).
+// Firms ranked by observed recall counts or severity (T4, T5, T14).
 /* global d3, topojson */
 
 import { size, trunc } from '../lib/chart-utils.js';
@@ -13,10 +13,21 @@ export function renderFirms() {
   const { w, h } = size(svg);
   const ranked = firmSummary(view(['firmKeys']), { limit: 0, sortBy: S.firmSort });
   const firms = ranked.slice(0, 12);
-  d3.select('#firms-note').text(ranked.length > firms.length ? `Showing the top ${firms.length} of ${fmt(ranked.length)} firms in this selection.` : '');
+  const fewest = S.firmSort === 'fewest';
+  const shown = ranked.length > firms.length ? `Showing ${firms.length} of ${fmt(ranked.length)} matching firms.` : '';
+  const caveat = fewest && firms.length ? 'Ranking covers firms with recalls in this selection. Sales volume is unavailable.' : '';
+  d3.select('#firms-note').text([shown, caveat].filter(Boolean).join(' '));
   firms.forEach((f) => S.firmNames.set(f.firmKey, f.firm));
   const lead = firms[0];
-  setTitle('#firms-title', lead ? S.firmSort === 'severity' ? `${niceName(lead.firm)} ranks first on severity (${lead.byClass[1]} Class I, ${lead.byClass[2]} Class II)` : `${niceName(lead.firm)} has the most ${unitShort(2)} (${lead.total})` : null, 'Top firms');
+  let title = null;
+  if (lead && S.firmSort === 'severity') {
+    title = `${niceName(lead.firm)} ranks first on severity (${lead.byClass[1]} Class I, ${lead.byClass[2]} Class II)`;
+  } else if (lead && fewest) {
+    title = `Fewest recorded ${unitShort(2)}: ${fmt(lead.total)}`;
+  } else if (lead) {
+    title = `${niceName(lead.firm)} has the most ${unitShort(2)} (${lead.total})`;
+  }
+  setTitle('#firms-title', title, 'Firm recall history');
 
   // The label column grows with the panel, so wide panels show more of each firm name.
   const m = { t: 4, r: 40, b: 20, l: Math.max(130, Math.min(220, Math.round(w * 0.38))) };

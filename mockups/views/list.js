@@ -32,8 +32,11 @@ const LIST_LIMIT = 150;
 
 export function renderList() {
   const rows = applyFilters(S.records, filtersFor());
-  let list = S.listTab === 'watch' ? S.records.filter((r) => S.watch.has(r.id))
-    : S.listTab === 'open' ? rows.filter((r) => OPEN_STATUSES.has(r.status)) : rows;
+  let list = rows;
+  if (S.listTab === 'watch') list = S.records.filter((r) => S.watch.has(r.id));
+  if (S.listTab === 'open' || S.listTab === 'acted') {
+    list = rows.filter((r) => OPEN_STATUSES.has(r.status) && (S.listTab !== 'acted' || S.acted.has(r.id)));
+  }
   if (S.listSort === 'severity') list = [...list].sort((a, b) => (a.classification ?? 9) - (b.classification ?? 9) || b.reportDate.localeCompare(a.reportDate));
   const shown = list.slice(0, LIST_LIMIT);
   // Same unit as the headline numbers and map; in event mode also say how many product rows that is.
@@ -43,9 +46,9 @@ export function renderList() {
     : `${fmt(list.length)} ${unitShort(list.length)}`);
   const el = d3.select('#list');
   if (!shown.length) {
-    el.html(S.listTab === 'watch'
-      ? '<div class="list-empty">No saved recalls yet.</div>'
-      : emptyListHtml());
+    if (S.listTab === 'watch') el.html('<div class="list-empty">No saved recalls yet.</div>');
+    else if (S.listTab === 'acted') el.html('<div class="list-empty">No open recalls marked done match these filters.</div>');
+    else el.html(emptyListHtml());
     return;
   }
   el.html(shown.map((r) => `

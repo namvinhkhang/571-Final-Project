@@ -3,7 +3,7 @@
 
 import { S, render, setFilter, toggleIn } from '../lib/state.js';
 import { showTipAt } from '../lib/tooltip.js';
-import { resetFilters, syncControls } from './activeFilters.js';
+import { renderActiveFilters, resetFilters, syncControls } from './activeFilters.js';
 import { wireHelp } from './help.js';
 import { applyPreset, isDashboardLayout, wireTabs } from './presets.js';
 import { wireStateInput } from './statePicker.js';
@@ -54,13 +54,19 @@ export function wireControls() {
   d3.selectAll('input[name="unit"]').on('change', function () { S.unit = this.value; render(); });
   d3.selectAll('input[name="map-mode"]').on('change', function () { S.mapMode = this.value; renderMap(); });
   d3.selectAll('input[name="map-rate"]').on('change', function () { S.mapRate = this.value === 'rate'; renderMap(); });
-  d3.selectAll('input[name="firm-sort"]').on('change', function () { S.firmSort = this.value; renderFirms(); });
+  d3.selectAll('input[name="firm-sort"]').on('change', function () { S.firmSort = this.value; renderActiveFilters(); renderFirms(); });
   d3.selectAll('input[name="heat-mode"]').on('change', function () {
     S.heatMode = this.value;
     d3.select('#causes').selectAll('*').remove();
     renderHeat();
   });
-  d3.selectAll('#list-tabs a').on('click', function (e) { e.preventDefault(); S.listTab = this.dataset.tab; syncControls(); renderList(); });
+  d3.selectAll('#list-tabs a').on('click', function (e) {
+    e.preventDefault();
+    S.listTab = this.dataset.tab;
+    syncControls();
+    renderActiveFilters();
+    renderList();
+  });
   d3.select('#list-sort').on('change', function () { S.listSort = this.value; renderList(); });
   d3.select('#incident').on('change', function () { S.incident = +this.value; renderNetwork(); });
   d3.select('#list').on('keydown', (e) => {

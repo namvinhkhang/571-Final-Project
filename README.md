@@ -8,10 +8,15 @@ Live demo: https://namvinhkhang.github.io/571-Final-Project/ (GitHub Pages, publ
 ## Run it
 
 ```bash
-npm run build-data   # download the APIs → data/recalls.json, data/outbreaks.json (~30 s)
 npm start            # http://localhost:8080  (redirects to the dashboard in mockups/)
+```
+
+The repository includes the data snapshot and browser assets, so the dashboard runs locally without internet access. The dashboard attempts an optional FDA refresh on load and falls back to the snapshot if the request fails.
+
+```bash
 npm test             # unit + mocked-API + snapshot-integrity tests
-npm run test:live    # hits the real APIs to detect schema changes
+npm run build-data   # optional: refresh the checked-in data snapshot from the APIs
+npm run test:live    # optional: check the real APIs for schema changes
 ```
 
 `npm run build-data -- --offline` re-normalizes from the cached raw downloads in `data/raw/`.

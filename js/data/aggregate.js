@@ -317,7 +317,8 @@ export function firmSummary(items, { limit = 15, sortBy = 'total' } = {}) {
     lastDate: f.lastDate,
   }));
   const key = sortBy === 'severity' ? 'severityScore' : 'total';
-  list.sort((a, b) => b[key] - a[key] || a.firm.localeCompare(b.firm));
+  const direction = sortBy === 'fewest' ? 1 : -1;
+  list.sort((a, b) => direction * (a[key] - b[key]) || a.firm.localeCompare(b.firm));
   return limit ? list.slice(0, limit) : list;
 }
 

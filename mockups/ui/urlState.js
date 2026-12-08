@@ -42,5 +42,5 @@ export function decodeState() {
   if (q.get('map') === 'outbreaks') S.mapMode = 'outbreaks';
   S.mapRate = q.get('rate') === '1';
   if (['all', 'open'].includes(q.get('tab'))) S.listTab = q.get('tab');
-  if (['total', 'severity'].includes(q.get('fsort'))) S.firmSort = q.get('fsort');
+  if (['total', 'severity', 'fewest'].includes(q.get('fsort'))) S.firmSort = q.get('fsort');
 }

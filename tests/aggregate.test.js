@@ -158,6 +158,13 @@ describe('firms & KPIs', () => {
     const list = firmSummary([...data, rec({ firmKey: 'zz', firm: 'ZZ', classification: 3 }), rec({ firmKey: 'zz', firm: 'ZZ', classification: 3 })], { sortBy: 'severity' });
     assert.equal(list[0].firmKey, 'acme foods');
   });
+  test('firmSummary sorts the fewest recalls first, with alphabetical ties', () => {
+    const list = firmSummary(data, { sortBy: 'fewest', limit: 2 });
+    assert.deepEqual(list.map(({ firmKey, total }) => [firmKey, total]), [
+      ['green leaf farms', 1],
+      ['valley dairy', 1],
+    ]);
+  });
   test('kpis', () => {
     const k = kpis(data, { asOf: '2024-07-03' });
     assert.equal(k.total, 4);

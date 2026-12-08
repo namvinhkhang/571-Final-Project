@@ -27,7 +27,7 @@ Name each action by intent in a few words as you do it.
 - Say: "Open-only turns off the year-over-year comparison, because old recalls have mostly closed and the trend would be an artifact."
 
 **2:50 Supplier path (50 s).** Click **Suppliers**.
-- The Firms tab opens. Read the finding-style title. Switch **Most recalls** ↔ **Most serious**. *(reconfigure)*
+- The Firms tab opens. Read the finding-style title. Switch **Most recalls** ↔ **Most serious**. For a cheese supplier comparison, select **Dairy**, search for **cheese**, and choose **Fewest recalls**. The ranking covers firms with recalls in the selected period. *(reconfigure)*
 - Click a firm bar: the map and timeline narrow to that firm. *(select, connect)*
 - Open **Incidents**. Explain the strip: one row per firm, dot = recall date, colour = worst class, size = products, solid line = named supplier link, shaded = 60-day window.
 > "We first drew this as a node-link network. Most incidents were a hub linked to a few spokes, which is a list drawn as a graph, so we replaced it with a firm × date strip that also shows timing."

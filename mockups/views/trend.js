@@ -75,7 +75,8 @@ export function renderTrend() {
     });
   const bg = svg.selectAll('g.brush').data([0]).join('g').attr('class', 'brush').call(brush);
   bg.on('dblclick', () => { d3.select('#f-range').property('value', '365'); setFilter({ range: '365' }); });
-  bg.select('.overlay')
+  // selectAll preserves the overlay datum that D3 uses to identify a new selection.
+  bg.selectAll('.overlay')
     .on('mousemove.tt', (e) => {
       if (!series.length) return;
       const [px] = d3.pointer(e);

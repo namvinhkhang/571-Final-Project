@@ -26,6 +26,7 @@ function heatmap(svgId, table, { rowFmt = (r) => r, colFmt = (c) => c, value = (
     .text((c) => trunc(String(colFmt(c)), vertical ? 17 : 22))
     .call(withTitle, (c) => String(colFmt(c)));
   svg.selectAll('text.row').data(table.rows, (r) => r).join('text').attr('class', 'row row-label')
+    .classed('selected', (r) => S.f.categories.includes(r))
     .attr('x', m.l - 8).attr('y', (r) => y(r) + y.bandwidth() / 2).attr('dy', '0.35em').attr('text-anchor', 'end')
     .text((r) => trunc(rowFmt(r), 20))
     .call(withTitle, (r) => rowFmt(r));
@@ -45,13 +46,21 @@ export function renderHeat() {
   else renderCauses();
 }
 
+// Keep selected values visible even when they fall outside the most common ones.
+function visibleValues(counts, selected, limit) {
+  const common = counts.filter(({ key }) => key !== 'Other' && !selected.includes(key));
+  return [...selected, ...common.slice(0, Math.max(0, limit - selected.length)).map(({ key }) => key)];
+}
+
 function renderCauses() {
   const items = view(['causes', 'categories']);
-  const rows = countBy(items, (r) => r.category).filter((c) => c.key !== 'Other').slice(0, 10).map((c) => c.key);
-  const cols = countBy(items, (r) => r.cause).filter((c) => c.key !== 'Other').slice(0, 8).map((c) => c.key);
+  const rows = visibleValues(countBy(items, (r) => r.category), S.f.categories, 10);
+  const cols = visibleValues(countBy(items, (r) => r.cause), S.f.causes, 8);
   const table = crossTab(items, (r) => r.category, (r) => r.cause, { rows, cols });
   d3.select('#causes-sub').text('');
-  const top = d3.greatest(table.cells, (c) => c.count);
+  const top = d3.greatest(table.cells.filter((c) =>
+    (!S.f.categories.length || S.f.categories.includes(c.row)) &&
+    (!S.f.causes.length || S.f.causes.includes(c.col))), (c) => c.count);
   setTitle('#causes-title', top?.count ? `Most common pairing: ${top.col} in ${top.row.toLowerCase()} (${fmt(top.count)})` : null, 'Causes by category');
   heatmap('#causes', table, {
     tipHtml: (c) => `<div class="tt-title">${escapeHtml(c.row)}</div>${ttRow(c.col, fmt(c.count))}`,
@@ -68,12 +77,13 @@ function renderCauses() {
 function renderSeason() {
   // All years, so the date filter is excluded to match the footnote.
   const items = view(['months', 'categories', 'date']);
-  const rows = countBy(items, (r) => r.category).filter((c) => c.key !== 'Other').slice(0, 9).map((c) => c.key);
+  const rows = visibleValues(countBy(items, (r) => r.category), S.f.categories, 9);
   const table = seasonality(items.filter((r) => rows.includes(r.category)));
   table.rows = rows;
   const rowTotal = d3.rollup(table.cells, (v) => d3.sum(v, (c) => c.count), (c) => c.row);
   table.cells = table.cells.filter((c) => rows.includes(c.row)).map((c) => ({ ...c, share: c.count / (rowTotal.get(c.row) || 1) }));
-  const peak = d3.greatest(table.cells.filter((c) => c.count >= 5), (c) => c.share);
+  const peak = d3.greatest(table.cells.filter((c) =>
+    c.count >= 5 && (!S.f.categories.length || S.f.categories.includes(c.row))), (c) => c.share);
   setTitle('#causes-title', peak ? `${peak.row} peaks in ${MONTHS_FULL[peak.col - 1]} (${pct0(peak.share)} of its recalls)` : null, 'Seasonality by category');
   // This mode shows shares, not counts, so say so.
   d3.select('#causes-sub').text("Each row is one category's share of its recalls by month, all years combined.");
